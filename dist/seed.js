@@ -38,29 +38,97 @@ const bcrypt = __importStar(require("bcryptjs"));
 const prisma = new client_1.PrismaClient();
 async function main() {
     const enterprises = [
-        { name: 'MerakiTeam', siret: 'MT-0001', city: 'Antananarivo', contactEmail: 'contact@merakiteam.mg', phone: '+261207000111' },
-        { name: 'Beta SAS', siret: 'BETA-0002', city: 'Antsirabe', contactEmail: 'info@beta-sas.mg', phone: '+261207000222' },
-        { name: 'ACME SARL', siret: 'ACME-0003', city: 'Toamasina', contactEmail: 'hello@acme.mg', phone: '+261207000333' },
+        {
+            name: 'MerakiTeam',
+            siret: 'MT-0001',
+            city: 'Antananarivo',
+            contactEmail: 'contact@merakiteam.mg',
+            phone: '+261207000111',
+        },
+        {
+            name: 'Beta SAS',
+            siret: 'BETA-0002',
+            city: 'Antsirabe',
+            contactEmail: 'info@beta-sas.mg',
+            phone: '+261207000222',
+        },
+        {
+            name: 'ACME SARL',
+            siret: 'ACME-0003',
+            city: 'Toamasina',
+            contactEmail: 'hello@acme.mg',
+            phone: '+261207000333',
+        },
     ];
     const entrepriseBySiret = {};
     for (const e of enterprises) {
         const up = await prisma.entreprise.upsert({
             where: { siret: e.siret },
-            update: { name: e.name, city: e.city, contactEmail: e.contactEmail, phone: e.phone },
-            create: { name: e.name, siret: e.siret, city: e.city, contactEmail: e.contactEmail, phone: e.phone },
+            update: {
+                name: e.name,
+                city: e.city,
+                contactEmail: e.contactEmail,
+                phone: e.phone,
+            },
+            create: {
+                name: e.name,
+                siret: e.siret,
+                city: e.city,
+                contactEmail: e.contactEmail,
+                phone: e.phone,
+            },
         });
         entrepriseBySiret[e.siret] = up.id;
     }
     const users = [
-        { username: 'admin1', email: 'rivo.andrian@dgf.mg', fullName: 'Rivo Andrian', role: client_1.Role.ADMIN_FISCAL, phone: '+261320000003', avatar: '/sefo.jpg' },
-        { username: 'agent1', email: 'mamy.haja@impots.mg', fullName: 'Mamy Haja', role: client_1.Role.AGENT_FISCAL, phone: '+261320000001', avatar: '/Jyeuhair.jpg' },
-        { username: 'patterson', email: 'patterson.johnson@merakiteam.mg', fullName: 'Patterson Johnson', role: client_1.Role.ENTREPRISE, phone: '+261341112223', entrepriseSiret: 'MT-0001', avatar: '/fitiavana.jpg' },
-        { username: 'claire', email: 'claire.beta@beta-sas.mg', fullName: 'Claire Beta', role: client_1.Role.ENTREPRISE, phone: '+261330000002', entrepriseSiret: 'BETA-0002', avatar: '/rijade.png' },
-        { username: 'aina.admin', email: 'aina.randria@dgf.mg', fullName: 'Aina Randria', role: client_1.Role.ADMIN_FISCAL, phone: '+261341234567', avatar: '/tsiaro.png' },
+        {
+            username: 'admin1',
+            email: 'rivo.andrian@dgf.mg',
+            fullName: 'Rivo Andrian',
+            role: client_1.Role.ADMIN_FISCAL,
+            phone: '+261320000003',
+            avatar: '/sefo.jpg',
+        },
+        {
+            username: 'agent1',
+            email: 'mamy.haja@impots.mg',
+            fullName: 'Mamy Haja',
+            role: client_1.Role.AGENT_FISCAL,
+            phone: '+261320000001',
+            avatar: '/Jyeuhair.jpg',
+        },
+        {
+            username: 'patterson',
+            email: 'patterson.johnson@merakiteam.mg',
+            fullName: 'Patterson Johnson',
+            role: client_1.Role.ENTREPRISE,
+            phone: '+261341112223',
+            entrepriseSiret: 'MT-0001',
+            avatar: '/fitiavana.jpg',
+        },
+        {
+            username: 'claire',
+            email: 'claire.beta@beta-sas.mg',
+            fullName: 'Claire Beta',
+            role: client_1.Role.ENTREPRISE,
+            phone: '+261330000002',
+            entrepriseSiret: 'BETA-0002',
+            avatar: '/rijade.png',
+        },
+        {
+            username: 'aina.admin',
+            email: 'aina.randria@dgf.mg',
+            fullName: 'Aina Randria',
+            role: client_1.Role.ADMIN_FISCAL,
+            phone: '+261341234567',
+            avatar: '/tsiaro.png',
+        },
     ];
     const hashedPassword = await bcrypt.hash('ChangeMe123!', 10);
     for (const u of users) {
-        const entrepriseId = u.entrepriseSiret ? entrepriseBySiret[u.entrepriseSiret] : undefined;
+        const entrepriseId = u.entrepriseSiret
+            ? entrepriseBySiret[u.entrepriseSiret]
+            : undefined;
         await prisma.user.upsert({
             where: { username: u.username },
             update: {

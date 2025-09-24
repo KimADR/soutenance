@@ -1,4 +1,13 @@
-import { IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, IsEmail, IsNotEmpty, MaxLength } from 'class-validator'
+import {
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  IsString,
+  IsEmail,
+  IsNotEmpty,
+  MaxLength,
+} from 'class-validator';
 
 export enum EnterpriseStatusDto {
   ACTIF = 'ACTIF',
@@ -15,140 +24,138 @@ export class CreateEntrepriseDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  name!: string
+  name!: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(50)
-  siret?: string
+  siret?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  address?: string
+  address?: string;
 
   @IsOptional()
   @IsEmail()
   @MaxLength(255)
-  contactEmail?: string
+  contactEmail?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(50)
-  phone?: string
+  phone?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  sector?: string
+  sector?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  legalForm?: string
+  legalForm?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(255)
-  activity?: string
+  activity?: string;
 
   @IsOptional()
   @IsNumber()
   @IsPositive()
-  annualRevenue?: number
+  annualRevenue?: number;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  city?: string
+  city?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(20)
-  postalCode?: string
+  postalCode?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(1000)
-  description?: string
+  description?: string;
 
   @IsOptional()
   @IsEnum(EnterpriseStatusDto)
-  status?: EnterpriseStatusDto
+  status?: EnterpriseStatusDto;
 
   @IsOptional()
   @IsEnum(TaxTypeDto)
-  taxType?: TaxTypeDto
+  taxType?: TaxTypeDto;
 }
 
 export class UpdateEntrepriseDto {
   @IsOptional()
   @IsString()
   @MaxLength(255)
-  name?: string
+  name?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(50)
-  siret?: string
+  siret?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  address?: string
+  address?: string;
 
   @IsOptional()
   @IsEmail()
   @MaxLength(255)
-  contactEmail?: string
+  contactEmail?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(50)
-  phone?: string
+  phone?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  sector?: string
+  sector?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  legalForm?: string
+  legalForm?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(255)
-  activity?: string
+  activity?: string;
 
   @IsOptional()
   @IsNumber()
   @IsPositive()
-  annualRevenue?: number
+  annualRevenue?: number;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  city?: string
+  city?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(20)
-  postalCode?: string
+  postalCode?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(1000)
-  description?: string
+  description?: string;
 
   @IsOptional()
   @IsEnum(EnterpriseStatusDto)
-  status?: EnterpriseStatusDto
+  status?: EnterpriseStatusDto;
 
   @IsOptional()
   @IsEnum(TaxTypeDto)
-  taxType?: TaxTypeDto
+  taxType?: TaxTypeDto;
 }
-
-

@@ -1,6 +1,17 @@
-import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common'
-import { EntreprisesService } from './entreprises.service'
-import { CreateEntrepriseDto, UpdateEntrepriseDto } from './dto/create-entreprise.dto'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { EntreprisesService } from './entreprises.service';
+import {
+  CreateEntrepriseDto,
+  UpdateEntrepriseDto,
+} from './dto/create-entreprise.dto';
 
 @Controller('api/entreprises')
 export class EntreprisesController {
@@ -8,27 +19,27 @@ export class EntreprisesController {
 
   @Get()
   findAll() {
-    return this.service.findAll()
+    return this.service.findAll();
   }
 
   @Post()
   create(@Body() dto: CreateEntrepriseDto) {
-    return this.service.create(dto)
+    return this.service.create(dto);
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.service.findOne(Number(id))
+    return this.service.findOne(Number(id));
   }
 
   @Put(':id')
   update(@Param('id') id: string, @Body() dto: UpdateEntrepriseDto) {
-    return this.service.update(Number(id), dto)
+    return this.service.update(Number(id), dto);
   }
 
   @Delete(':id')
   async remove(@Param('id') id: string) {
-    await this.service.remove(Number(id))
-    return { ok: true }
+    await this.service.remove(Number(id));
+    return { ok: true };
   }
 }

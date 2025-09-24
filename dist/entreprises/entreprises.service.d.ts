@@ -1,9 +1,10 @@
 import { PrismaService } from '../prisma.service';
 import { CreateEntrepriseDto, UpdateEntrepriseDto } from './dto/create-entreprise.dto';
+import type { Prisma } from '@prisma/client';
 export declare class EntreprisesService {
     private readonly prisma;
     constructor(prisma: PrismaService);
-    findAll(): import("@prisma/client").Prisma.PrismaPromise<{
+    findAll(): Prisma.PrismaPromise<{
         name: string;
         siret: string | null;
         address: string | null;

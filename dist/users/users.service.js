@@ -53,7 +53,17 @@ let UsersService = class UsersService {
     }
     list() {
         return this.prisma.user.findMany({
-            select: { id: true, username: true, email: true, fullName: true, phone: true, avatar: true, role: true, isActive: true, createdAt: true },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                fullName: true,
+                phone: true,
+                avatar: true,
+                role: true,
+                isActive: true,
+                createdAt: true,
+            },
         });
     }
     async create(input) {
@@ -61,11 +71,29 @@ let UsersService = class UsersService {
             throw new common_1.BadRequestException('username, email and password are required');
         }
         const hashed = await bcrypt.hash(String(input.password), 10);
-        const roleEnum = (input.role ?? 'ENTREPRISE');
+        const roleEnum = input.role ?? 'ENTREPRISE';
         try {
             return await this.prisma.user.create({
-                data: { username: input.username, email: input.email, password: hashed, role: roleEnum, phone: input.phone, fullName: input.fullName, avatar: input.avatar },
-                select: { id: true, username: true, email: true, fullName: true, phone: true, avatar: true, role: true, isActive: true, createdAt: true },
+                data: {
+                    username: input.username,
+                    email: input.email,
+                    password: hashed,
+                    role: roleEnum,
+                    phone: input.phone,
+                    fullName: input.fullName,
+                    avatar: input.avatar,
+                },
+                select: {
+                    id: true,
+                    username: true,
+                    email: true,
+                    fullName: true,
+                    phone: true,
+                    avatar: true,
+                    role: true,
+                    isActive: true,
+                    createdAt: true,
+                },
             });
         }
         catch (e) {
@@ -73,7 +101,20 @@ let UsersService = class UsersService {
         }
     }
     async get(id) {
-        const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true, username: true, email: true, fullName: true, phone: true, avatar: true, role: true, isActive: true, createdAt: true } });
+        const user = await this.prisma.user.findUnique({
+            where: { id },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                fullName: true,
+                phone: true,
+                avatar: true,
+                role: true,
+                isActive: true,
+                createdAt: true,
+            },
+        });
         if (!user)
             throw new common_1.NotFoundException('Not found');
         return user;
@@ -85,7 +126,21 @@ let UsersService = class UsersService {
         if (data.role)
             data.role = data.role;
         try {
-            return await this.prisma.user.update({ where: { id }, data, select: { id: true, username: true, email: true, fullName: true, phone: true, avatar: true, role: true, isActive: true, createdAt: true } });
+            return await this.prisma.user.update({
+                where: { id },
+                data,
+                select: {
+                    id: true,
+                    username: true,
+                    email: true,
+                    fullName: true,
+                    phone: true,
+                    avatar: true,
+                    role: true,
+                    isActive: true,
+                    createdAt: true,
+                },
+            });
         }
         catch (e) {
             throw new common_1.BadRequestException(e.message);

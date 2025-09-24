@@ -1,4 +1,12 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
+import {
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export enum RoleDto {
   ADMIN_FISCAL = 'ADMIN_FISCAL',
@@ -10,70 +18,68 @@ export class CreateUserDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  username!: string
+  username!: string;
 
   @IsEmail()
   @MaxLength(255)
-  email!: string
+  email!: string;
 
   @IsString()
   @MinLength(6)
-  password!: string
+  password!: string;
 
   @IsEnum(RoleDto)
   @IsOptional()
-  role?: RoleDto
+  role?: RoleDto;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  fullName?: string
+  fullName?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(50)
-  phone?: string
+  phone?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(1000000)
-  avatar?: string
+  avatar?: string;
 }
 
 export class UpdateUserDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  username?: string
+  username?: string;
 
   @IsOptional()
   @IsEmail()
   @MaxLength(255)
-  email?: string
+  email?: string;
 
   @IsOptional()
   @IsString()
   @MinLength(6)
-  password?: string
+  password?: string;
 
   @IsOptional()
   @IsEnum(RoleDto)
-  role?: RoleDto
+  role?: RoleDto;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  fullName?: string
+  fullName?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(50)
-  phone?: string
+  phone?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(1000000)
-  avatar?: string
+  avatar?: string;
 }
-
-

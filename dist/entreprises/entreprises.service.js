@@ -41,10 +41,11 @@ let EntreprisesService = class EntreprisesService {
         if (input.taxType)
             data.taxType = input.taxType;
         try {
-            return await this.prisma.entreprise.create({ data });
+            return await this.prisma.entreprise.create({ data: data });
         }
-        catch (e) {
-            throw new common_1.BadRequestException(e.message);
+        catch (err) {
+            const message = err?.message ?? String(err);
+            throw new common_1.BadRequestException(message);
         }
     }
     async findOne(id) {
@@ -85,10 +86,11 @@ let EntreprisesService = class EntreprisesService {
         if (input.taxType)
             data.taxType = input.taxType;
         try {
-            return await this.prisma.entreprise.update({ where: { id }, data });
+            return await this.prisma.entreprise.update({ where: { id }, data: data });
         }
-        catch (e) {
-            throw new common_1.BadRequestException(e.message);
+        catch (err) {
+            const message = err?.message ?? String(err);
+            throw new common_1.BadRequestException(message);
         }
     }
     async remove(id) {

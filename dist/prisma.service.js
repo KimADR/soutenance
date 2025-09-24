@@ -12,7 +12,8 @@ const client_1 = require("@prisma/client");
 let PrismaService = class PrismaService extends client_1.PrismaClient {
     async onModuleInit() {
         const dbUrl = process.env.DATABASE_URL;
-        if (!dbUrl || !(dbUrl.startsWith('postgresql://') || dbUrl.startsWith('postgres://'))) {
+        if (!dbUrl ||
+            !(dbUrl.startsWith('postgresql://') || dbUrl.startsWith('postgres://'))) {
             console.warn('Prisma not connected: missing or invalid DATABASE_URL. Set DATABASE_URL to a valid postgres URL to enable DB connections.');
             return;
         }
@@ -20,12 +21,18 @@ let PrismaService = class PrismaService extends client_1.PrismaClient {
             await this.$connect();
         }
         catch (err) {
-            console.warn('Prisma failed to connect during onModuleInit:', err?.message ?? err);
+            try {
+                const message = err?.message ?? String(err);
+                console.warn('Prisma failed to connect during onModuleInit:', message);
+            }
+            catch {
+            }
         }
     }
-    async enableShutdownHooks(app) {
-        this.$on('beforeExit', async () => {
-            await app.close();
+    enableShutdownHooks(app) {
+        this.$on('beforeExit', () => {
+            void app.close().catch(() => {
+            });
         });
     }
 };

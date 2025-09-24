@@ -17,7 +17,6 @@ const common_1 = require("@nestjs/common");
 const mouvements_service_1 = require("./mouvements.service");
 const platform_express_1 = require("@nestjs/platform-express");
 const multer_1 = require("multer");
-const path_1 = require("path");
 let MouvementsController = class MouvementsController {
     service;
     constructor(service) {
@@ -27,10 +26,34 @@ let MouvementsController = class MouvementsController {
         return this.service.list();
     }
     async create(req, body, files) {
-        if (files && files.length > 0) {
-            return this.service.createFromMultipart(req.body, files);
+        try {
+            try {
+                const rb = (req.body ?? {});
+                console.debug('[mouvements.create] body keys:', Object.keys(rb).slice(0, 20));
+                console.debug('[mouvements.create] files count:', Array.isArray(files) ? files.length : 0);
+                if (Array.isArray(files)) {
+                    const isFile = (x) => {
+                        return !!x && typeof x.originalname === 'string';
+                    };
+                    console.debug('[mouvements.create] files sample:', files.slice(0, 3).map((f) => ({ originalname: f.originalname, size: f.size, mimetype: f.mimetype, hasBuffer: isFile(f) && !!f.buffer })));
+                }
+            }
+            catch {
+            }
+            if (files && files.length > 0) {
+                return await this.service.createFromMultipart(req.body, files);
+            }
+            return await this.service.createFromBody(body);
         }
-        return this.service.createFromBody(body);
+        catch (err) {
+            try {
+                const stack = err?.stack ?? String(err);
+                console.error('[mouvements.create] error:', stack);
+            }
+            catch {
+            }
+            throw err;
+        }
     }
 };
 exports.MouvementsController = MouvementsController;
@@ -38,21 +61,13 @@ __decorate([
     (0, common_1.Get)(),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], MouvementsController.prototype, "list", null);
 __decorate([
     (0, common_1.Post)(),
     (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('attachments', 10, {
-        storage: (0, multer_1.diskStorage)({
-            destination: (req, file, cb) => {
-                cb(null, './uploads/mouvements');
-            },
-            filename: (req, file, cb) => {
-                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-                const fileExt = (0, path_1.extname)(file.originalname);
-                cb(null, `${file.fieldname}-${uniqueSuffix}${fileExt}`);
-            },
-        }),
+        storage: (0, multer_1.memoryStorage)(),
+        limits: { fileSize: 10 * 1024 * 1024 },
     })),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Body)()),

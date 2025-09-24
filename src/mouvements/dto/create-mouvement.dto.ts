@@ -1,4 +1,12 @@
-import { IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Min } from 'class-validator'
+import {
+  IsEnum,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export enum MouvementTypeDto {
   CREDIT = 'CREDIT',
@@ -8,18 +16,16 @@ export enum MouvementTypeDto {
 export class CreateMouvementDto {
   @IsInt()
   @Min(1)
-  entrepriseId!: number
+  entrepriseId!: number;
 
   @IsEnum(MouvementTypeDto)
-  type!: MouvementTypeDto
+  type!: MouvementTypeDto;
 
   @IsNumber()
   @IsPositive()
-  amount!: number
+  amount!: number;
 
   @IsOptional()
   @IsString()
-  description?: string
+  description?: string;
 }
-
-

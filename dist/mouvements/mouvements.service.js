@@ -19,23 +19,54 @@ let MouvementsService = class MouvementsService {
     }
     async list() {
         return this.prisma.mouvement.findMany({
-            select: { id: true, amount: true, type: true, description: true, reference: true, estPaiementImpot: true, attachments: true, createdAt: true, entrepriseId: true, userId: true, entreprise: { select: { id: true, name: true } } },
+            select: {
+                id: true,
+                amount: true,
+                type: true,
+                description: true,
+                reference: true,
+                estPaiementImpot: true,
+                attachments: true,
+                createdAt: true,
+                entrepriseId: true,
+                userId: true,
+                entreprise: { select: { id: true, name: true } },
+            },
             orderBy: { createdAt: 'desc' },
         });
     }
     async createFromBody(body) {
-        const entrepriseId = Number(body.entrepriseId);
+        const entrepriseId = Number(body['entrepriseId'] ?? body['entreprise_id']);
         if (!entrepriseId)
             throw new common_1.BadRequestException('entrepriseId requis');
-        const exists = await this.prisma.entreprise.findUnique({ where: { id: entrepriseId } });
+        const exists = await this.prisma.entreprise.findUnique({
+            where: { id: entrepriseId },
+        });
         if (!exists)
             throw new common_1.NotFoundException('Entreprise introuvable');
-        const signType = String(body.type);
-        const amountNum = Number(body.amount);
-        if (!['CREDIT', 'DEBIT'].includes(signType))
+        const rawType = String((body['type'] ?? ''));
+        const typeStr = rawType === 'RECETTE' || rawType === 'CREDIT'
+            ? 'CREDIT'
+            : rawType === 'DEPENSE' || rawType === 'DEBIT' || rawType === 'PAIEMENT'
+                ? 'DEBIT'
+                : rawType;
+        if (!['CREDIT', 'DEBIT'].includes(typeStr))
             throw new common_1.BadRequestException('type invalide');
-        const amountSigned = signType === 'DEBIT' ? -Math.abs(amountNum) : Math.abs(amountNum);
-        const created = await this.prisma.mouvement.create({ data: { entrepriseId, amount: amountSigned, type: signType, description: body.description, estPaiementImpot: !!body.estPaiementImpot, reference: body.reference } });
+        const amountNum = Number(body['montant'] ?? body['amount']);
+        if (Number.isNaN(amountNum) || amountNum <= 0)
+            throw new common_1.BadRequestException('amount must be a positive number');
+        const amountSigned = typeStr === 'DEBIT' ? -Math.abs(amountNum) : Math.abs(amountNum);
+        const amountToStore = String(Number(amountSigned).toFixed(2));
+        const created = await this.prisma.mouvement.create({
+            data: {
+                entrepriseId,
+                amount: amountToStore,
+                type: typeStr,
+                description: body['description'] ?? undefined,
+                estPaiementImpot: !!(body['est_paiement_impot'] ?? body['estPaiementImpot']),
+                reference: body['reference'] ?? undefined,
+            },
+        });
         return created;
     }
     async createFromMultipart(rawBody, files) {
@@ -44,37 +75,93 @@ let MouvementsService = class MouvementsService {
         }
         let payload = {};
         try {
-            payload = rawBody?.payload ? JSON.parse(String(rawBody.payload)) : rawBody;
+            if (typeof rawBody?.payload === 'string') {
+                payload = JSON.parse(String(rawBody.payload));
+            }
+            else {
+                payload = rawBody;
+            }
         }
         catch (e) {
+            console.warn('[mouvements.createFromMultipart] payload JSON parse failed, using rawBody', String(rawBody?.payload ?? '').slice(0, 200));
             payload = rawBody;
         }
-        const entrepriseId = Number(payload.entreprise_id ?? payload.entrepriseId);
+        const entrepriseId = Number(payload['entreprise_id'] ??
+            payload['entrepriseId'] ??
+            rawBody['entreprise_id'] ??
+            rawBody['entrepriseId']);
         if (!entrepriseId)
             throw new common_1.BadRequestException('entrepriseId requis');
-        const exists = await this.prisma.entreprise.findUnique({ where: { id: entrepriseId } });
+        const exists = await this.prisma.entreprise.findUnique({
+            where: { id: entrepriseId },
+        });
         if (!exists)
             throw new common_1.NotFoundException('Entreprise introuvable');
-        const typeStr = (payload.type === 'RECETTE' || payload.type === 'CREDIT') ? 'CREDIT' : (payload.type === 'DEPENSE' || payload.type === 'DEBIT') ? 'DEBIT' : payload.type;
+        const typeRaw = String((payload['type'] ?? ''));
+        const typeStr = typeRaw === 'RECETTE' || typeRaw === 'CREDIT'
+            ? 'CREDIT'
+            : typeRaw === 'DEPENSE' || typeRaw === 'DEBIT' || typeRaw === 'PAIEMENT'
+                ? 'DEBIT'
+                : typeRaw;
         if (!['CREDIT', 'DEBIT'].includes(typeStr))
             throw new common_1.BadRequestException('type invalide');
-        const amountNum = Number(payload.montant ?? payload.amount);
+        const amountNum = Number(payload['montant'] ?? payload['amount']);
         if (Number.isNaN(amountNum) || amountNum <= 0)
             throw new common_1.BadRequestException('amount must be a positive number');
         const amountSigned = typeStr === 'DEBIT' ? -Math.abs(amountNum) : Math.abs(amountNum);
-        const attachmentsMeta = files.map((f) => ({ filename: f.originalname, path: f.path }));
-        const created = await this.prisma.mouvement.create({
-            data: {
-                entrepriseId,
-                amount: amountSigned,
-                type: typeStr,
-                description: payload.description ?? undefined,
-                reference: payload.reference ?? undefined,
-                estPaiementImpot: !!payload.est_paiement_impot,
-                attachments: attachmentsMeta,
-            },
+        for (const f of files) {
+            if (!f || !f.buffer) {
+                console.error('[mouvements.createFromMultipart] missing file buffer for file:', f && f.originalname);
+                throw new common_1.BadRequestException('Fichier invalide ou corrompu');
+            }
+        }
+        const attachmentsMeta = files.map((f) => {
+            const buffer = f.buffer;
+            const mime = f.mimetype || 'application/octet-stream';
+            const base64 = buffer.toString('base64');
+            const dataUrl = `data:${mime};base64,${base64}`;
+            return {
+                filename: f.originalname,
+                mimeType: mime,
+                data: dataUrl,
+            };
         });
-        return created;
+        const amountToStore = String(Number(amountSigned).toFixed(2));
+        try {
+            const created = await this.prisma.mouvement.create({
+                data: {
+                    entrepriseId,
+                    amount: amountToStore,
+                    type: typeStr,
+                    description: payload['description'] ?? undefined,
+                    reference: payload['reference'] ?? undefined,
+                    estPaiementImpot: !!payload['est_paiement_impot'],
+                    attachments: attachmentsMeta,
+                },
+            });
+            return created;
+        }
+        catch (err) {
+            console.error('[mouvements.createFromMultipart] prisma create failed', err?.stack ?? err);
+            try {
+                console.error('[mouvements.createFromMultipart] payload:', {
+                    entrepriseId,
+                    typeStr,
+                    amountNum,
+                    description: String(payload?.description).slice(0, 200),
+                });
+            }
+            catch (e) { }
+            try {
+                console.error('[mouvements.createFromMultipart] files:', files.map((f) => ({
+                    name: f.originalname,
+                    size: f.size,
+                    mimetype: f.mimetype,
+                })));
+            }
+            catch (e) { }
+            throw err;
+        }
     }
 };
 exports.MouvementsService = MouvementsService;

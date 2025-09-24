@@ -19,14 +19,25 @@ let AnalyticsService = class AnalyticsService {
     }
     async summary(period) {
         const entreprises = await this.prisma.entreprise.count();
-        const totals = await this.prisma.mouvement.groupBy({ by: ['type'], _sum: { amount: true } });
-        const credit = Number(totals.find(t => t.type === 'CREDIT')?._sum.amount || 0);
-        const debitAbs = Math.abs(Number(totals.find(t => t.type === 'DEBIT')?._sum.amount || 0));
+        const totals = await this.prisma.mouvement.groupBy({
+            by: ['type'],
+            _sum: { amount: true },
+        });
+        const credit = Number(totals.find((t) => t.type === 'CREDIT')?._sum.amount || 0);
+        const debitAbs = Math.abs(Number(totals.find((t) => t.type === 'DEBIT')?._sum.amount || 0));
         const soldeNet = credit - debitAbs;
-        const growthPercent = credit ? ((soldeNet / Math.max(credit, 1)) * 100) : 0;
+        const growthPercent = credit ? (soldeNet / Math.max(credit, 1)) * 100 : 0;
         const depensesGrowthPercent = 0;
         const taxesDue = Math.round(debitAbs * 0.05);
-        return { entreprises, revenusTotal: credit, depensesTotal: debitAbs, soldeNet, growthPercent, depensesGrowthPercent, taxesDue };
+        return {
+            entreprises,
+            revenusTotal: credit,
+            depensesTotal: debitAbs,
+            soldeNet,
+            growthPercent,
+            depensesGrowthPercent,
+            taxesDue,
+        };
     }
     async monthly(months = 6) {
         const now = new Date();

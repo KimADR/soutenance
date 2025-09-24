@@ -37,10 +37,18 @@ async function bootstrap() {
             swagger_1.SwaggerModule.setup('api/docs', app, document);
         }
         catch (err) {
-            console.warn('Swagger module failed to initialize:', err?.message ?? err);
+            try {
+                const message = err?.message ?? String(err);
+                console.warn('Swagger module failed to initialize:', message);
+            }
+            catch {
+            }
         }
     }
     await app.listen(port);
 }
-bootstrap();
+void bootstrap().catch((e) => {
+    console.error('Application bootstrap failed:', e);
+    process.exit(1);
+});
 //# sourceMappingURL=main.js.map
