@@ -66,6 +66,9 @@ model Mouvement {
   amount       Decimal        @db.Decimal(15,2)
   type         MouvementType
   description  String?
+  reference    String?
+  estPaiementImpot Boolean @default(false)
+  attachments  Json?
   createdAt    DateTime       @default(now())
 }
 
@@ -74,6 +77,8 @@ enum Role {
   ENTREPRISE
   AGENT_FISCAL
 }
+
+
 
 enum MouvementType {
   CREDIT
