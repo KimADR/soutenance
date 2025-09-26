@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.MouvementsController = void 0;
 const common_1 = require("@nestjs/common");
 const mouvements_service_1 = require("./mouvements.service");
+const common_2 = require("@nestjs/common");
 const platform_express_1 = require("@nestjs/platform-express");
 const multer_1 = require("multer");
 let MouvementsController = class MouvementsController {
@@ -26,16 +27,28 @@ let MouvementsController = class MouvementsController {
         return this.service.list();
     }
     async create(req, body, files) {
+        const entrepriseIdRaw = body['entrepriseId'] ?? body['entreprise_id'];
+        if (typeof entrepriseIdRaw !== 'undefined') {
+            const entrepriseIdNum = Number(entrepriseIdRaw);
+            if (!Number.isFinite(entrepriseIdNum) ||
+                !Number.isInteger(entrepriseIdNum) ||
+                entrepriseIdNum <= 0) {
+                throw new common_1.BadRequestException('entrepriseId invalide');
+            }
+        }
         try {
             try {
                 const rb = (req.body ?? {});
                 console.debug('[mouvements.create] body keys:', Object.keys(rb).slice(0, 20));
                 console.debug('[mouvements.create] files count:', Array.isArray(files) ? files.length : 0);
                 if (Array.isArray(files)) {
-                    const isFile = (x) => {
-                        return !!x && typeof x.originalname === 'string';
-                    };
-                    console.debug('[mouvements.create] files sample:', files.slice(0, 3).map((f) => ({ originalname: f.originalname, size: f.size, mimetype: f.mimetype, hasBuffer: isFile(f) && !!f.buffer })));
+                    console.debug('[mouvements.create] files sample:', files.slice(0, 3).map((f) => ({
+                        originalname: f.originalname,
+                        size: f.size,
+                        mimetype: f.mimetype,
+                        hasBuffer: !!f
+                            .buffer,
+                    })));
                 }
             }
             catch {
@@ -54,6 +67,45 @@ let MouvementsController = class MouvementsController {
             }
             throw err;
         }
+    }
+    async update(id, req, body, files) {
+        if (!Number.isFinite(id) || !Number.isInteger(id) || id <= 0) {
+            throw new common_1.BadRequestException('id invalide');
+        }
+        const entrepriseIdRaw = body['entrepriseId'] ?? body['entreprise_id'];
+        if (typeof entrepriseIdRaw !== 'undefined') {
+            const entrepriseIdNum = Number(entrepriseIdRaw);
+            if (!Number.isFinite(entrepriseIdNum) ||
+                !Number.isInteger(entrepriseIdNum) ||
+                entrepriseIdNum <= 0) {
+                throw new common_1.BadRequestException('entrepriseId invalide');
+            }
+        }
+        try {
+            try {
+                const rb = (req.body ?? {});
+                console.debug('[mouvements.update] body keys:', Object.keys(rb).slice(0, 20));
+                console.debug('[mouvements.update] files count:', Array.isArray(files) ? files.length : 0);
+            }
+            catch {
+            }
+            if (files && files.length > 0) {
+                return await this.service.updateFromMultipart(id, req.body, files);
+            }
+            return await this.service.update(id, body);
+        }
+        catch (err) {
+            try {
+                const stack = err?.stack ?? String(err);
+                console.error('[mouvements.update] error:', stack);
+            }
+            catch {
+            }
+            throw err;
+        }
+    }
+    async remove(id) {
+        return this.service.remove(id);
     }
 };
 exports.MouvementsController = MouvementsController;
@@ -76,6 +128,27 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object, Array]),
     __metadata("design:returntype", Promise)
 ], MouvementsController.prototype, "create", null);
+__decorate([
+    (0, common_2.Put)(':id'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('attachments', 10, {
+        storage: (0, multer_1.memoryStorage)(),
+        limits: { fileSize: 10 * 1024 * 1024 },
+    })),
+    __param(0, (0, common_2.Param)('id', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Req)()),
+    __param(2, (0, common_1.Body)()),
+    __param(3, (0, common_1.UploadedFiles)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Object, Object, Array]),
+    __metadata("design:returntype", Promise)
+], MouvementsController.prototype, "update", null);
+__decorate([
+    (0, common_2.Delete)(':id'),
+    __param(0, (0, common_2.Param)('id', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], MouvementsController.prototype, "remove", null);
 exports.MouvementsController = MouvementsController = __decorate([
     (0, common_1.Controller)('api/mouvements'),
     __metadata("design:paramtypes", [mouvements_service_1.MouvementsService])

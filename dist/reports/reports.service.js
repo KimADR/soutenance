@@ -18,23 +18,17 @@ let ReportsService = class ReportsService {
         this.prisma = prisma;
     }
     async list(from, to) {
-        const where = {};
-        if (from || to) {
-            where.createdAt = {};
-            if (from)
-                where.createdAt.gte = new Date(from);
-            if (to)
-                where.createdAt.lte = new Date(to);
-        }
-        const rows = await this.prisma.$queryRawUnsafe(`
+        const fromDate = from ? new Date(from) : null;
+        const toDate = to ? new Date(to) : null;
+        const rows = (await this.prisma.$queryRaw `
       SELECT m.id, e.name as entreprise, m."createdAt" as date, m.amount as amount, m.description as description
       FROM "Mouvement" m
       JOIN "Entreprise" e ON e.id = m."entrepriseId"
-      WHERE ($1::timestamp IS NULL OR m."createdAt" >= $1)
-        AND ($2::timestamp IS NULL OR m."createdAt" <= $2)
+      WHERE (${fromDate} IS NULL OR m."createdAt" >= ${fromDate})
+        AND (${toDate} IS NULL OR m."createdAt" <= ${toDate})
       ORDER BY m."createdAt" DESC
       LIMIT 200
-    `, from ? new Date(from) : null, to ? new Date(to) : null);
+    `);
         return rows;
     }
 };

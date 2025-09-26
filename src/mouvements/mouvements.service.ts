@@ -16,7 +16,8 @@ type MouvementListItem = {
   reference: string | null;
   estPaiementImpot: boolean | null;
   attachments: Prisma.InputJsonValue | null;
-  createdAt: Date;
+  // Use ISO string for canonical timestamp shape returned by API
+  createdAt: string;
   entrepriseId: number;
   userId: number | null;
   entreprise: { id: number; name: string } | null;
@@ -25,6 +26,15 @@ type MouvementListItem = {
 @Injectable()
 export class MouvementsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // Validate id is a safe 32-bit integer for the DB
+  private validateId(id: number) {
+    if (!Number.isFinite(id) || !Number.isInteger(id) || id <= 0)
+      throw new BadRequestException('id invalide');
+    // 32-bit signed int range
+    if (id > 2147483647 || id < -2147483648)
+      throw new BadRequestException('id hors plage valide');
+  }
 
   async list(): Promise<MouvementListItem[]> {
     const rows = await this.prisma.mouvement.findMany({
@@ -45,18 +55,21 @@ export class MouvementsService {
     });
 
     return rows.map((r) => ({
-      id: r.id,
+      id: Number(r.id),
       amount: String(r.amount),
-      type: r.type as MouvementType,
+      type: r.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
       description: r.description,
       reference: r.reference,
       estPaiementImpot: r.estPaiementImpot,
       attachments: r.attachments as Prisma.InputJsonValue | null,
-      createdAt: r.createdAt,
-      entrepriseId: r.entrepriseId,
-      userId: r.userId,
+      createdAt:
+        r.createdAt instanceof Date
+          ? r.createdAt.toISOString()
+          : String(r.createdAt),
+      entrepriseId: Number(r.entrepriseId),
+      userId: r.userId === null ? null : Number(r.userId),
       entreprise: r.entreprise
-        ? { id: r.entreprise.id, name: r.entreprise.name }
+        ? { id: Number(r.entreprise.id), name: r.entreprise.name }
         : null,
     }));
   }
@@ -105,18 +118,21 @@ export class MouvementsService {
     });
 
     return {
-      id: created.id,
+      id: Number(created.id),
       amount: String(created.amount),
-      type: created.type as MouvementType,
+      type: (created.type as MouvementType) === 'CREDIT' ? 'CREDIT' : 'DEBIT',
       description: created.description,
       reference: created.reference,
       estPaiementImpot: created.estPaiementImpot,
       attachments: created.attachments as Prisma.InputJsonValue | null,
-      createdAt: created.createdAt,
-      entrepriseId: created.entrepriseId,
-      userId: created.userId,
+      createdAt:
+        created.createdAt instanceof Date
+          ? created.createdAt.toISOString()
+          : String(created.createdAt),
+      entrepriseId: Number(created.entrepriseId),
+      userId: created.userId === null ? null : Number(created.userId),
       entreprise: created.entreprise
-        ? { id: created.entreprise.id, name: created.entreprise.name }
+        ? { id: Number(created.entreprise.id), name: created.entreprise.name }
         : null,
     };
   }
@@ -218,18 +234,24 @@ export class MouvementsService {
       };
 
       return {
-        id: createdRow.id,
+        id: Number(createdRow.id),
         amount: String(createdRow.amount),
-        type: createdRow.type,
+        type: createdRow.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
         description: createdRow.description,
         reference: createdRow.reference,
         estPaiementImpot: createdRow.estPaiementImpot,
         attachments: createdRow.attachments as Prisma.InputJsonValue | null,
-        createdAt: createdRow.createdAt,
-        entrepriseId: createdRow.entrepriseId,
-        userId: createdRow.userId,
+        createdAt:
+          createdRow.createdAt instanceof Date
+            ? createdRow.createdAt.toISOString()
+            : String(createdRow.createdAt),
+        entrepriseId: Number(createdRow.entrepriseId),
+        userId: createdRow.userId === null ? null : Number(createdRow.userId),
         entreprise: createdRow.entreprise
-          ? { id: createdRow.entreprise.id, name: createdRow.entreprise.name }
+          ? {
+              id: Number(createdRow.entreprise.id),
+              name: createdRow.entreprise.name,
+            }
           : null,
       };
     } catch (err: unknown) {
@@ -255,5 +277,178 @@ export class MouvementsService {
       const message = e?.message ?? String(err);
       throw new BadRequestException(message);
     }
+  }
+
+  async update(
+    id: number,
+    body: Record<string, unknown> = {},
+  ): Promise<MouvementListItem> {
+    this.validateId(id);
+    const exists = await this.prisma.mouvement.findUnique({ where: { id } });
+    if (!exists) throw new NotFoundException('Mouvement introuvable');
+
+    const rawType = typeof body['type'] === 'string' ? body['type'] : '';
+    const typeStr: MouvementType =
+      rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+
+    const amountRaw = body['montant'] ?? body['amount'] ?? exists.amount;
+    const amountNum = Number(amountRaw);
+    if (Number.isNaN(amountNum) || amountNum <= 0)
+      throw new BadRequestException('amount must be a positive number');
+    const amountSigned =
+      typeStr === 'DEBIT' ? -Math.abs(amountNum) : Math.abs(amountNum);
+    const amountToStore = String(Number(amountSigned).toFixed(2));
+
+    const description =
+      typeof body['description'] === 'string'
+        ? body['description']
+        : exists.description;
+    const reference =
+      typeof body['reference'] === 'string'
+        ? body['reference']
+        : exists.reference;
+    const estPaiementImpot = !!(
+      body['est_paiement_impot'] ??
+      body['estPaiementImpot'] ??
+      exists.estPaiementImpot
+    );
+
+    const updated = await this.prisma.mouvement.update({
+      where: { id },
+      data: {
+        amount: amountToStore as unknown as Prisma.Decimal,
+        type: typeStr,
+        description: description ?? undefined,
+        reference: reference ?? undefined,
+        estPaiementImpot: estPaiementImpot ?? undefined,
+      },
+      include: { entreprise: { select: { id: true, name: true } } },
+    });
+
+    return {
+      id: Number(updated.id),
+      amount: String(updated.amount),
+      type: (updated.type as MouvementType) === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+      description: updated.description,
+      reference: updated.reference,
+      estPaiementImpot: updated.estPaiementImpot,
+      attachments: updated.attachments as Prisma.InputJsonValue | null,
+      createdAt:
+        updated.createdAt instanceof Date
+          ? updated.createdAt.toISOString()
+          : String(updated.createdAt),
+      entrepriseId: Number(updated.entrepriseId),
+      userId: updated.userId === null ? null : Number(updated.userId),
+      entreprise: updated.entreprise
+        ? { id: Number(updated.entreprise.id), name: updated.entreprise.name }
+        : null,
+    };
+  }
+
+  async remove(id: number): Promise<{ id: number }> {
+    this.validateId(id);
+    const exists = await this.prisma.mouvement.findUnique({ where: { id } });
+    if (!exists) throw new NotFoundException('Mouvement introuvable');
+    await this.prisma.mouvement.delete({ where: { id } });
+    return { id };
+  }
+
+  // Handle multipart update (when attachments are uploaded)
+  async updateFromMultipart(
+    id: number,
+    rawBody: Record<string, unknown>,
+    files: Express.Multer.File[],
+  ): Promise<MouvementListItem> {
+    this.validateId(id);
+    // parse payload field if present
+    let payload: Record<string, unknown> = {};
+    if (typeof rawBody?.payload === 'string') {
+      try {
+        payload = JSON.parse(String(rawBody.payload)) as Record<
+          string,
+          unknown
+        >;
+      } catch {
+        // fall back to a shallow copy of rawBody
+        payload = Object.assign({}, rawBody);
+      }
+    } else {
+      payload = rawBody;
+    }
+
+    const exists = await this.prisma.mouvement.findUnique({ where: { id } });
+    if (!exists) throw new NotFoundException('Mouvement introuvable');
+
+    const rawType = typeof payload['type'] === 'string' ? payload['type'] : '';
+    const typeStr: MouvementType =
+      rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+
+    const amountRaw = payload['montant'] ?? payload['amount'] ?? exists.amount;
+    const amountNum = Number(amountRaw);
+    if (Number.isNaN(amountNum) || amountNum <= 0)
+      throw new BadRequestException('amount must be a positive number');
+    const amountSigned =
+      typeStr === 'DEBIT' ? -Math.abs(amountNum) : Math.abs(amountNum);
+    const amountToStore = String(Number(amountSigned).toFixed(2));
+
+    const attachmentsMeta = files.map((f) => {
+      if (!f || !f.buffer)
+        throw new BadRequestException('Fichier invalide ou corrompu');
+      const buffer = f.buffer;
+      const mime = f.mimetype ?? 'application/octet-stream';
+      const base64 = buffer.toString('base64');
+      const dataUrl = `data:${mime};base64,${base64}`;
+      return {
+        filename: f.originalname,
+        mimeType: mime,
+        data: dataUrl,
+      } as unknown as Prisma.InputJsonValue;
+    });
+
+    const description =
+      typeof payload['description'] === 'string'
+        ? payload['description']
+        : exists.description;
+    const reference =
+      typeof payload['reference'] === 'string'
+        ? payload['reference']
+        : exists.reference;
+    const estPaiementImpot = !!(
+      payload['est_paiement_impot'] ??
+      payload['estPaiementImpot'] ??
+      exists.estPaiementImpot
+    );
+
+    const updated = await this.prisma.mouvement.update({
+      where: { id },
+      data: {
+        amount: amountToStore as unknown as Prisma.Decimal,
+        type: typeStr,
+        description: description ?? undefined,
+        reference: reference ?? undefined,
+        estPaiementImpot: estPaiementImpot ?? undefined,
+        attachments: attachmentsMeta as Prisma.InputJsonValue,
+      },
+      include: { entreprise: { select: { id: true, name: true } } },
+    });
+
+    return {
+      id: Number(updated.id),
+      amount: String(updated.amount),
+      type: (updated.type as MouvementType) === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+      description: updated.description,
+      reference: updated.reference,
+      estPaiementImpot: updated.estPaiementImpot,
+      attachments: updated.attachments as Prisma.InputJsonValue | null,
+      createdAt:
+        updated.createdAt instanceof Date
+          ? updated.createdAt.toISOString()
+          : String(updated.createdAt),
+      entrepriseId: Number(updated.entrepriseId),
+      userId: updated.userId === null ? null : Number(updated.userId),
+      entreprise: updated.entreprise
+        ? { id: Number(updated.entreprise.id), name: updated.entreprise.name }
+        : null,
+    };
   }
 }

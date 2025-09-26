@@ -11,10 +11,34 @@ export declare class AnalyticsController {
         depensesGrowthPercent: number;
         taxesDue: number;
     }>;
-    monthly(months?: string): Promise<any[]>;
-    sector(): Promise<any[]>;
-    taxCompliance(): Promise<any[]>;
-    cashflow(weeks?: string): Promise<any[]>;
-    topEnterprises(): Promise<any[]>;
-    alerts(): Promise<any[]>;
+    monthly(months?: string): Promise<{
+        month: string;
+        total: string;
+    }[]>;
+    sector(): Promise<{
+        sector: string;
+        revenus: string;
+    }[]>;
+    taxCompliance(): Promise<{
+        name: string;
+        statut: string;
+    }[]>;
+    cashflow(weeks?: string): Promise<{
+        week: string;
+        total: string;
+    }[]>;
+    topEnterprises(): Promise<{
+        name: string;
+        revenus: string;
+    }[]>;
+    alerts(): Promise<{
+        id: string;
+        type: string;
+        enterprise: string;
+        dueDate: Date;
+        amount: string;
+        priority: string;
+        status: string;
+        monthsSinceCreated: number;
+    }[]>;
 }

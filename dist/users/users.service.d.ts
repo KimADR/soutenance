@@ -1,8 +1,10 @@
+import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 import { PrismaService } from '../prisma.service';
+import type { Prisma } from '@prisma/client';
 export declare class UsersService {
     private readonly prisma;
     constructor(prisma: PrismaService);
-    list(): import("@prisma/client").Prisma.PrismaPromise<{
+    list(): Prisma.PrismaPromise<{
         phone: string | null;
         id: number;
         createdAt: Date;
@@ -13,7 +15,7 @@ export declare class UsersService {
         role: import("@prisma/client").$Enums.Role;
         isActive: boolean;
     }[]>;
-    create(input: any): Promise<{
+    create(input: CreateUserDto): Promise<{
         phone: string | null;
         id: number;
         createdAt: Date;
@@ -35,7 +37,7 @@ export declare class UsersService {
         role: import("@prisma/client").$Enums.Role;
         isActive: boolean;
     }>;
-    update(id: number, input: any): Promise<{
+    update(id: number, input: UpdateUserDto): Promise<{
         phone: string | null;
         id: number;
         createdAt: Date;

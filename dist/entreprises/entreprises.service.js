@@ -30,7 +30,9 @@ let EntreprisesService = class EntreprisesService {
             sector: input.sector,
             legalForm: input.legalForm,
             activity: input.activity,
-            annualRevenue: input.annualRevenue !== undefined ? Number(input.annualRevenue) : undefined,
+            annualRevenue: input.annualRevenue !== undefined
+                ? Number(input.annualRevenue)
+                : undefined,
             city: input.city,
             postalCode: input.postalCode,
             description: input.description,
@@ -41,7 +43,7 @@ let EntreprisesService = class EntreprisesService {
         if (input.taxType)
             data.taxType = input.taxType;
         try {
-            return await this.prisma.entreprise.create({ data: data });
+            return await this.prisma.entreprise.create({ data });
         }
         catch (err) {
             const message = err?.message ?? String(err);
@@ -86,7 +88,7 @@ let EntreprisesService = class EntreprisesService {
         if (input.taxType)
             data.taxType = input.taxType;
         try {
-            return await this.prisma.entreprise.update({ where: { id }, data: data });
+            return await this.prisma.entreprise.update({ where: { id }, data });
         }
         catch (err) {
             const message = err?.message ?? String(err);

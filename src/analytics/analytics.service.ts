@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma.service';
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async summary() {
+  async summary(period?: string) {
     const entreprises = await this.prisma.entreprise.count();
     const totals = await this.prisma.mouvement.groupBy({
       by: ['type'],

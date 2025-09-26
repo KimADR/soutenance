@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 import { PrismaService } from '../prisma.service';
 import * as bcrypt from 'bcryptjs';
 import type { Prisma, Role } from '@prisma/client';
@@ -35,7 +36,7 @@ export class UsersService {
     });
   }
 
-  async create(input: Record<string, unknown>) {
+  async create(input: CreateUserDto) {
     const username =
       typeof input.username === 'string' ? input.username : undefined;
     const email = typeof input.email === 'string' ? input.email : undefined;
@@ -102,18 +103,18 @@ export class UsersService {
     return user;
   }
 
-  async update(id: number, input: Record<string, unknown>) {
+  async update(id: number, input: UpdateUserDto) {
     const data: Prisma.UserUpdateInput = {} as Prisma.UserUpdateInput;
-    if (typeof input.username === 'string') data.username = input.username;
-    if (typeof input.email === 'string') data.email = input.email;
-    if (typeof input.password === 'string')
+    if (input.username) data.username = input.username as string;
+    if (input.email) data.email = input.email as string;
+    if (input.password)
       data.password = await bcrypt.hash(String(input.password), 10);
-    if (typeof input.phone === 'string') data.phone = input.phone;
-    if (typeof input.fullName === 'string') data.fullName = input.fullName;
-    if (typeof input.avatar === 'string') data.avatar = input.avatar;
-    if (typeof input.role === 'string') {
-      const r = input.role;
-      data.role = isRole(r) ? r : ('ENTREPRISE' as Role);
+    if (input.phone) data.phone = input.phone as string;
+    if (input.fullName) data.fullName = input.fullName as string;
+    if (input.avatar) data.avatar = input.avatar as string;
+    if (input.role) {
+      const r = input.role as unknown as string;
+      data.role = isRole(r) ? (r as Role) : ('ENTREPRISE' as Role);
     }
 
     try {

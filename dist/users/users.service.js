@@ -46,6 +46,10 @@ exports.UsersService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma.service");
 const bcrypt = __importStar(require("bcryptjs"));
+const ALLOWED_ROLES = ['ENTREPRISE', 'ADMIN_FISCAL', 'AGENT_FISCAL'];
+function isRole(v) {
+    return (typeof v === 'string' && ALLOWED_ROLES.includes(v));
+}
 let UsersService = class UsersService {
     prisma;
     constructor(prisma) {
@@ -67,21 +71,27 @@ let UsersService = class UsersService {
         });
     }
     async create(input) {
-        if (!input?.username || !input?.email || !input?.password) {
+        const username = typeof input.username === 'string' ? input.username : undefined;
+        const email = typeof input.email === 'string' ? input.email : undefined;
+        const rawPassword = typeof input.password === 'string' ? input.password : undefined;
+        if (!username || !email || !rawPassword)
             throw new common_1.BadRequestException('username, email and password are required');
-        }
-        const hashed = await bcrypt.hash(String(input.password), 10);
-        const roleEnum = input.role ?? 'ENTREPRISE';
+        const hashed = await bcrypt.hash(String(rawPassword), 10);
+        const roleStr = typeof input.role === 'string' ? input.role : 'ENTREPRISE';
+        const roleEnum = isRole(roleStr) ? roleStr : 'ENTREPRISE';
+        const phone = typeof input.phone === 'string' ? input.phone : undefined;
+        const fullName = typeof input.fullName === 'string' ? input.fullName : undefined;
+        const avatar = typeof input.avatar === 'string' ? input.avatar : undefined;
         try {
             return await this.prisma.user.create({
                 data: {
-                    username: input.username,
-                    email: input.email,
+                    username,
+                    email,
                     password: hashed,
                     role: roleEnum,
-                    phone: input.phone,
-                    fullName: input.fullName,
-                    avatar: input.avatar,
+                    phone,
+                    fullName,
+                    avatar,
                 },
                 select: {
                     id: true,
@@ -96,8 +106,9 @@ let UsersService = class UsersService {
                 },
             });
         }
-        catch (e) {
-            throw new common_1.BadRequestException(e.message);
+        catch (err) {
+            const message = err?.message ?? String(err);
+            throw new common_1.BadRequestException(message);
         }
     }
     async get(id) {
@@ -120,11 +131,23 @@ let UsersService = class UsersService {
         return user;
     }
     async update(id, input) {
-        const data = { ...input };
-        if (data.password)
-            data.password = await bcrypt.hash(String(data.password), 10);
-        if (data.role)
-            data.role = data.role;
+        const data = {};
+        if (input.username)
+            data.username = input.username;
+        if (input.email)
+            data.email = input.email;
+        if (input.password)
+            data.password = await bcrypt.hash(String(input.password), 10);
+        if (input.phone)
+            data.phone = input.phone;
+        if (input.fullName)
+            data.fullName = input.fullName;
+        if (input.avatar)
+            data.avatar = input.avatar;
+        if (input.role) {
+            const r = input.role;
+            data.role = isRole(r) ? r : 'ENTREPRISE';
+        }
         try {
             return await this.prisma.user.update({
                 where: { id },
@@ -142,8 +165,9 @@ let UsersService = class UsersService {
                 },
             });
         }
-        catch (e) {
-            throw new common_1.BadRequestException(e.message);
+        catch (err) {
+            const message = err?.message ?? String(err);
+            throw new common_1.BadRequestException(message);
         }
     }
     async remove(id) {
