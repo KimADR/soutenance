@@ -49,7 +49,7 @@ export class MouvementsService {
         createdAt: true,
         entrepriseId: true,
         userId: true,
-        entreprise: { select: { id: true, name: true } },
+        entreprise: { select: { id: true, name: true, siret: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -71,6 +71,7 @@ export class MouvementsService {
       entreprise: r.entreprise
         ? { id: Number(r.entreprise.id), name: r.entreprise.name }
         : null,
+      entrepriseNif: r.entreprise?.siret ?? null,
     }));
   }
 
@@ -114,7 +115,7 @@ export class MouvementsService {
         estPaiementImpot: estPaiementImpot ?? undefined,
         reference: reference ?? undefined,
       },
-      include: { entreprise: { select: { id: true, name: true } } },
+      include: { entreprise: { select: { id: true, name: true, siret: true } } },
     });
 
     return {
@@ -134,6 +135,7 @@ export class MouvementsService {
       entreprise: created.entreprise
         ? { id: Number(created.entreprise.id), name: created.entreprise.name }
         : null,
+      entrepriseNif: created.entreprise?.siret ?? null,
     };
   }
 
@@ -313,6 +315,20 @@ export class MouvementsService {
       exists.estPaiementImpot
     );
 
+    // If client wants to change the entreprise for this mouvement, validate it
+    const newEntrepriseIdRaw = body['entrepriseId'] ?? body['entreprise_id'];
+    let entrepriseIdToSet: number | undefined = undefined;
+    if (typeof newEntrepriseIdRaw !== 'undefined') {
+      const eid = Number(newEntrepriseIdRaw);
+      if (!Number.isFinite(eid) || !Number.isInteger(eid) || eid <= 0)
+        throw new BadRequestException('entrepriseId invalide');
+      const entExists = await this.prisma.entreprise.findUnique({
+        where: { id: eid },
+      });
+      if (!entExists) throw new NotFoundException('Entreprise introuvable');
+      entrepriseIdToSet = eid;
+    }
+
     const updated = await this.prisma.mouvement.update({
       where: { id },
       data: {
@@ -321,8 +337,9 @@ export class MouvementsService {
         description: description ?? undefined,
         reference: reference ?? undefined,
         estPaiementImpot: estPaiementImpot ?? undefined,
+        entrepriseId: entrepriseIdToSet ?? undefined,
       },
-      include: { entreprise: { select: { id: true, name: true } } },
+      include: { entreprise: { select: { id: true, name: true, siret: true } } },
     });
 
     return {
@@ -342,6 +359,7 @@ export class MouvementsService {
       entreprise: updated.entreprise
         ? { id: Number(updated.entreprise.id), name: updated.entreprise.name }
         : null,
+      entrepriseNif: updated.entreprise?.siret ?? null,
     };
   }
 
@@ -419,6 +437,24 @@ export class MouvementsService {
       exists.estPaiementImpot
     );
 
+    // Allow changing entreprise via multipart payload
+    const newEntrepriseIdRaw =
+      payload['entrepriseId'] ??
+      payload['entreprise_id'] ??
+      rawBody['entrepriseId'] ??
+      rawBody['entreprise_id'];
+    let entrepriseIdToSet: number | undefined = undefined;
+    if (typeof newEntrepriseIdRaw !== 'undefined') {
+      const eid = Number(newEntrepriseIdRaw);
+      if (!Number.isFinite(eid) || !Number.isInteger(eid) || eid <= 0)
+        throw new BadRequestException('entrepriseId invalide');
+      const entExists = await this.prisma.entreprise.findUnique({
+        where: { id: eid },
+      });
+      if (!entExists) throw new NotFoundException('Entreprise introuvable');
+      entrepriseIdToSet = eid;
+    }
+
     const updated = await this.prisma.mouvement.update({
       where: { id },
       data: {
@@ -428,8 +464,9 @@ export class MouvementsService {
         reference: reference ?? undefined,
         estPaiementImpot: estPaiementImpot ?? undefined,
         attachments: attachmentsMeta as Prisma.InputJsonValue,
+        entrepriseId: entrepriseIdToSet ?? undefined,
       },
-      include: { entreprise: { select: { id: true, name: true } } },
+      include: { entreprise: { select: { id: true, name: true, siret: true } } },
     });
 
     return {
@@ -449,6 +486,7 @@ export class MouvementsService {
       entreprise: updated.entreprise
         ? { id: Number(updated.entreprise.id), name: updated.entreprise.name }
         : null,
+      entrepriseNif: updated.entreprise?.siret ?? null,
     };
   }
 }

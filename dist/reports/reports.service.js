@@ -17,19 +17,114 @@ let ReportsService = class ReportsService {
     constructor(prisma) {
         this.prisma = prisma;
     }
-    async list(from, to) {
-        const fromDate = from ? new Date(from) : null;
-        const toDate = to ? new Date(to) : null;
-        const rows = (await this.prisma.$queryRaw `
-      SELECT m.id, e.name as entreprise, m."createdAt" as date, m.amount as amount, m.description as description
-      FROM "Mouvement" m
-      JOIN "Entreprise" e ON e.id = m."entrepriseId"
-      WHERE (${fromDate} IS NULL OR m."createdAt" >= ${fromDate})
-        AND (${toDate} IS NULL OR m."createdAt" <= ${toDate})
-      ORDER BY m."createdAt" DESC
-      LIMIT 200
-    `);
-        return rows;
+    parseDate(s) {
+        if (!s)
+            return null;
+        const d = new Date(s);
+        if (Number.isNaN(d.getTime()))
+            throw new common_1.BadRequestException('date invalide');
+        return d;
+    }
+    parsePositiveInt(s, defaultVal = 1) {
+        if (!s)
+            return defaultVal;
+        const n = Number(s);
+        if (!Number.isFinite(n) || !Number.isInteger(n) || n <= 0)
+            throw new common_1.BadRequestException('entier attendu');
+        return n;
+    }
+    async list(filters) {
+        const fromDate = this.parseDate(filters.from);
+        const toDate = this.parseDate(filters.to);
+        const entrepriseId = filters.entrepriseId
+            ? Number(filters.entrepriseId)
+            : undefined;
+        if (filters.entrepriseId &&
+            (!Number.isFinite(entrepriseId) || entrepriseId <= 0))
+            throw new common_1.BadRequestException('entrepriseId invalide');
+        const page = this.parsePositiveInt(filters.page, 1);
+        const pageSize = Math.min(this.parsePositiveInt(filters.pageSize, 200), 2000);
+        const where = {};
+        let createdAtFilter = undefined;
+        if (fromDate) {
+            createdAtFilter = {
+                ...(createdAtFilter ?? {}),
+                gte: fromDate,
+            };
+        }
+        if (toDate) {
+            createdAtFilter = {
+                ...(createdAtFilter ?? {}),
+                lte: toDate,
+            };
+        }
+        if (createdAtFilter)
+            where.createdAt = createdAtFilter;
+        if (entrepriseId)
+            where.entrepriseId = entrepriseId;
+        const total = await this.prisma.mouvement.count({ where });
+        const rows = await this.prisma.mouvement.findMany({
+            where,
+            orderBy: { createdAt: 'desc' },
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+            include: { entreprise: { select: { id: true, name: true } } },
+        });
+        const normalized = rows.map((r) => ({
+            id: Number(r.id),
+            entrepriseId: Number(r.entrepriseId),
+            entrepriseName: r.entreprise?.name,
+            date: r.createdAt instanceof Date
+                ? r.createdAt.toISOString()
+                : String(r.createdAt),
+            amount: Number(r.amount),
+            description: r.description ?? null,
+            type: r.type ?? null,
+        }));
+        return { rows: normalized, total, page, pageSize };
+    }
+    async listAll(filters) {
+        const fromDate = this.parseDate(filters.from);
+        const toDate = this.parseDate(filters.to);
+        const entrepriseId = filters.entrepriseId
+            ? Number(filters.entrepriseId)
+            : undefined;
+        if (filters.entrepriseId &&
+            (!Number.isFinite(entrepriseId) || entrepriseId <= 0))
+            throw new common_1.BadRequestException('entrepriseId invalide');
+        const where = {};
+        let createdAtFilter = undefined;
+        if (fromDate) {
+            createdAtFilter = {
+                ...(createdAtFilter ?? {}),
+                gte: fromDate,
+            };
+        }
+        if (toDate) {
+            createdAtFilter = {
+                ...(createdAtFilter ?? {}),
+                lte: toDate,
+            };
+        }
+        if (createdAtFilter)
+            where.createdAt = createdAtFilter;
+        if (entrepriseId)
+            where.entrepriseId = entrepriseId;
+        const rows = await this.prisma.mouvement.findMany({
+            where,
+            orderBy: { createdAt: 'desc' },
+            take: filters.limit ?? 1000,
+            include: { entreprise: { select: { id: true, name: true } } },
+        });
+        return rows.map((r) => ({
+            id: Number(r.id),
+            entrepriseId: Number(r.entrepriseId),
+            entrepriseName: r.entreprise?.name,
+            date: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+            amount: Number(r.amount),
+            description: r.description ?? null,
+            type: r.type ?? null,
+        }));
     }
 };
 exports.ReportsService = ReportsService;

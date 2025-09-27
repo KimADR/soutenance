@@ -1,12 +1,43 @@
 import { PrismaService } from '../prisma.service';
+type ReportRow = {
+    id: number;
+    entrepriseId: number;
+    entrepriseName?: string;
+    date: string;
+    amount: number;
+    description?: string | null;
+    type?: string | null;
+};
+type ListFilters = {
+    from?: string;
+    to?: string;
+    entrepriseId?: string;
+    type?: string;
+    page?: string;
+    pageSize?: string;
+    limit?: number;
+};
 export declare class ReportsService {
     private readonly prisma;
     constructor(prisma: PrismaService);
-    list(from?: string, to?: string): Promise<{
+    private parseDate;
+    private parsePositiveInt;
+    list(filters: ListFilters): Promise<{
+        rows: ReportRow[];
+        total: number;
+        page: number;
+        pageSize: number;
+    }>;
+    listAll(filters: ListFilters & {
+        limit?: number;
+    }): Promise<{
         id: number;
-        entreprise: string;
-        date: Date;
-        amount: string;
+        entrepriseId: number;
+        entrepriseName: string;
+        date: string;
+        amount: number;
         description: string | null;
+        type: import("@prisma/client").$Enums.MouvementType;
     }[]>;
 }
+export {};

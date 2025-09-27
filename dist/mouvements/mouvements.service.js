@@ -232,6 +232,19 @@ let MouvementsService = class MouvementsService {
         const estPaiementImpot = !!(body['est_paiement_impot'] ??
             body['estPaiementImpot'] ??
             exists.estPaiementImpot);
+        const newEntrepriseIdRaw = body['entrepriseId'] ?? body['entreprise_id'];
+        let entrepriseIdToSet = undefined;
+        if (typeof newEntrepriseIdRaw !== 'undefined') {
+            const eid = Number(newEntrepriseIdRaw);
+            if (!Number.isFinite(eid) || !Number.isInteger(eid) || eid <= 0)
+                throw new common_1.BadRequestException('entrepriseId invalide');
+            const entExists = await this.prisma.entreprise.findUnique({
+                where: { id: eid },
+            });
+            if (!entExists)
+                throw new common_1.NotFoundException('Entreprise introuvable');
+            entrepriseIdToSet = eid;
+        }
         const updated = await this.prisma.mouvement.update({
             where: { id },
             data: {
@@ -240,6 +253,7 @@ let MouvementsService = class MouvementsService {
                 description: description ?? undefined,
                 reference: reference ?? undefined,
                 estPaiementImpot: estPaiementImpot ?? undefined,
+                entrepriseId: entrepriseIdToSet ?? undefined,
             },
             include: { entreprise: { select: { id: true, name: true } } },
         });
@@ -316,6 +330,22 @@ let MouvementsService = class MouvementsService {
         const estPaiementImpot = !!(payload['est_paiement_impot'] ??
             payload['estPaiementImpot'] ??
             exists.estPaiementImpot);
+        const newEntrepriseIdRaw = payload['entrepriseId'] ??
+            payload['entreprise_id'] ??
+            rawBody['entrepriseId'] ??
+            rawBody['entreprise_id'];
+        let entrepriseIdToSet = undefined;
+        if (typeof newEntrepriseIdRaw !== 'undefined') {
+            const eid = Number(newEntrepriseIdRaw);
+            if (!Number.isFinite(eid) || !Number.isInteger(eid) || eid <= 0)
+                throw new common_1.BadRequestException('entrepriseId invalide');
+            const entExists = await this.prisma.entreprise.findUnique({
+                where: { id: eid },
+            });
+            if (!entExists)
+                throw new common_1.NotFoundException('Entreprise introuvable');
+            entrepriseIdToSet = eid;
+        }
         const updated = await this.prisma.mouvement.update({
             where: { id },
             data: {
@@ -325,6 +355,7 @@ let MouvementsService = class MouvementsService {
                 reference: reference ?? undefined,
                 estPaiementImpot: estPaiementImpot ?? undefined,
                 attachments: attachmentsMeta,
+                entrepriseId: entrepriseIdToSet ?? undefined,
             },
             include: { entreprise: { select: { id: true, name: true } } },
         });
