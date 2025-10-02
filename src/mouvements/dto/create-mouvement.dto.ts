@@ -11,6 +11,7 @@ import {
 export enum MouvementTypeDto {
   CREDIT = 'CREDIT',
   DEBIT = 'DEBIT',
+  TAXPAIMENT = 'TAXPAIMENT',
 }
 
 export class CreateMouvementDto {

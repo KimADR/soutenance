@@ -3,6 +3,7 @@ type ReportRow = {
     id: number;
     entrepriseId: number;
     entrepriseName?: string;
+    entrepriseNif?: string | null;
     date: string;
     amount: number;
     description?: string | null;
@@ -34,6 +35,7 @@ export declare class ReportsService {
         id: number;
         entrepriseId: number;
         entrepriseName: string;
+        entrepriseNif: string;
         date: string;
         amount: number;
         description: string | null;

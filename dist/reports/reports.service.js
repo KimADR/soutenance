@@ -68,12 +68,15 @@ let ReportsService = class ReportsService {
             orderBy: { createdAt: 'desc' },
             skip: (page - 1) * pageSize,
             take: pageSize,
-            include: { entreprise: { select: { id: true, name: true } } },
+            include: {
+                entreprise: { select: { id: true, name: true, siret: true } },
+            },
         });
         const normalized = rows.map((r) => ({
             id: Number(r.id),
             entrepriseId: Number(r.entrepriseId),
             entrepriseName: r.entreprise?.name,
+            entrepriseNif: r.entreprise?.siret ?? null,
             date: r.createdAt instanceof Date
                 ? r.createdAt.toISOString()
                 : String(r.createdAt),
@@ -114,13 +117,18 @@ let ReportsService = class ReportsService {
             where,
             orderBy: { createdAt: 'desc' },
             take: filters.limit ?? 1000,
-            include: { entreprise: { select: { id: true, name: true } } },
+            include: {
+                entreprise: { select: { id: true, name: true, siret: true } },
+            },
         });
         return rows.map((r) => ({
             id: Number(r.id),
             entrepriseId: Number(r.entrepriseId),
             entrepriseName: r.entreprise?.name,
-            date: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+            entrepriseNif: r.entreprise?.siret ?? null,
+            date: r.createdAt instanceof Date
+                ? r.createdAt.toISOString()
+                : String(r.createdAt),
             amount: Number(r.amount),
             description: r.description ?? null,
             type: r.type ?? null,

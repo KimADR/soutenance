@@ -6,7 +6,7 @@ import {
 import { PrismaService } from '../prisma.service';
 import type { Prisma } from '@prisma/client';
 
-type MouvementType = 'CREDIT' | 'DEBIT';
+type MouvementType = 'CREDIT' | 'DEBIT' | 'TAXPAIMENT';
 
 type MouvementListItem = {
   id: number;
@@ -21,6 +21,7 @@ type MouvementListItem = {
   entrepriseId: number;
   userId: number | null;
   entreprise: { id: number; name: string } | null;
+  entrepriseNif?: string | null;
 };
 
 @Injectable()
@@ -49,7 +50,9 @@ export class MouvementsService {
         createdAt: true,
         entrepriseId: true,
         userId: true,
-        entreprise: { select: { id: true, name: true, siret: true } },
+        entreprise: {
+          select: { id: true, name: true, siret: true },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -57,7 +60,8 @@ export class MouvementsService {
     return rows.map((r) => ({
       id: Number(r.id),
       amount: String(r.amount),
-      type: r.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+      type:
+        r.type === 'CREDIT' ? 'CREDIT' : r.type === 'TAXPAIMENT' ? 'TAXPAIMENT' : 'DEBIT',
       description: r.description,
       reference: r.reference,
       estPaiementImpot: r.estPaiementImpot,
@@ -88,7 +92,11 @@ export class MouvementsService {
 
     const rawType = typeof body['type'] === 'string' ? body['type'] : '';
     const typeStr: MouvementType =
-      rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+      rawType === 'TAXPAIMENT'
+        ? 'TAXPAIMENT'
+        : rawType === 'RECETTE' || rawType === 'CREDIT'
+        ? 'CREDIT'
+        : 'DEBIT';
 
     const amountRaw = body['montant'] ?? body['amount'];
     const amountNum = Number(amountRaw);
@@ -115,13 +123,20 @@ export class MouvementsService {
         estPaiementImpot: estPaiementImpot ?? undefined,
         reference: reference ?? undefined,
       },
-      include: { entreprise: { select: { id: true, name: true, siret: true } } },
+      include: {
+        entreprise: { select: { id: true, name: true, siret: true } },
+      },
     });
 
     return {
       id: Number(created.id),
       amount: String(created.amount),
-      type: (created.type as MouvementType) === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+      type:
+        (created.type as MouvementType) === 'CREDIT'
+          ? 'CREDIT'
+          : (created.type as MouvementType) === 'TAXPAIMENT'
+          ? 'TAXPAIMENT'
+          : 'DEBIT',
       description: created.description,
       reference: created.reference,
       estPaiementImpot: created.estPaiementImpot,
@@ -177,7 +192,11 @@ export class MouvementsService {
 
     const typeRaw = typeof payload['type'] === 'string' ? payload['type'] : '';
     const typeStr: MouvementType =
-      typeRaw === 'RECETTE' || typeRaw === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+      typeRaw === 'TAXPAIMENT'
+        ? 'TAXPAIMENT'
+        : typeRaw === 'RECETTE' || typeRaw === 'CREDIT'
+        ? 'CREDIT'
+        : 'DEBIT';
 
     const amountNum = Number(payload['montant'] ?? payload['amount']);
     if (Number.isNaN(amountNum) || amountNum <= 0)
@@ -238,7 +257,12 @@ export class MouvementsService {
       return {
         id: Number(createdRow.id),
         amount: String(createdRow.amount),
-        type: createdRow.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+        type:
+          createdRow.type === 'CREDIT'
+            ? 'CREDIT'
+            : createdRow.type === 'TAXPAIMENT'
+            ? 'TAXPAIMENT'
+            : 'DEBIT',
         description: createdRow.description,
         reference: createdRow.reference,
         estPaiementImpot: createdRow.estPaiementImpot,
@@ -291,7 +315,11 @@ export class MouvementsService {
 
     const rawType = typeof body['type'] === 'string' ? body['type'] : '';
     const typeStr: MouvementType =
-      rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+      rawType === 'TAXPAIMENT'
+        ? 'TAXPAIMENT'
+        : rawType === 'RECETTE' || rawType === 'CREDIT'
+        ? 'CREDIT'
+        : 'DEBIT';
 
     const amountRaw = body['montant'] ?? body['amount'] ?? exists.amount;
     const amountNum = Number(amountRaw);
@@ -339,13 +367,20 @@ export class MouvementsService {
         estPaiementImpot: estPaiementImpot ?? undefined,
         entrepriseId: entrepriseIdToSet ?? undefined,
       },
-      include: { entreprise: { select: { id: true, name: true, siret: true } } },
+      include: {
+        entreprise: { select: { id: true, name: true, siret: true } },
+      },
     });
 
     return {
       id: Number(updated.id),
       amount: String(updated.amount),
-      type: (updated.type as MouvementType) === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+      type:
+        (updated.type as MouvementType) === 'CREDIT'
+          ? 'CREDIT'
+          : (updated.type as MouvementType) === 'TAXPAIMENT'
+          ? 'TAXPAIMENT'
+          : 'DEBIT',
       description: updated.description,
       reference: updated.reference,
       estPaiementImpot: updated.estPaiementImpot,
@@ -399,7 +434,11 @@ export class MouvementsService {
 
     const rawType = typeof payload['type'] === 'string' ? payload['type'] : '';
     const typeStr: MouvementType =
-      rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+      rawType === 'TAXPAIMENT'
+        ? 'TAXPAIMENT'
+        : rawType === 'RECETTE' || rawType === 'CREDIT'
+        ? 'CREDIT'
+        : 'DEBIT';
 
     const amountRaw = payload['montant'] ?? payload['amount'] ?? exists.amount;
     const amountNum = Number(amountRaw);
@@ -466,13 +505,20 @@ export class MouvementsService {
         attachments: attachmentsMeta as Prisma.InputJsonValue,
         entrepriseId: entrepriseIdToSet ?? undefined,
       },
-      include: { entreprise: { select: { id: true, name: true, siret: true } } },
+      include: {
+        entreprise: { select: { id: true, name: true, siret: true } },
+      },
     });
 
     return {
       id: Number(updated.id),
       amount: String(updated.amount),
-      type: (updated.type as MouvementType) === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+      type:
+        (updated.type as MouvementType) === 'CREDIT'
+          ? 'CREDIT'
+          : (updated.type as MouvementType) === 'TAXPAIMENT'
+          ? 'TAXPAIMENT'
+          : 'DEBIT',
       description: updated.description,
       reference: updated.reference,
       estPaiementImpot: updated.estPaiementImpot,

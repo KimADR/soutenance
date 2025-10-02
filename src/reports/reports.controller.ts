@@ -120,7 +120,8 @@ export class ReportsController {
         const dateObj = new Date(rawDate);
         const dateTop = !isNaN(dateObj.getTime()) ? dateObj.toLocaleDateString('fr-FR') : String(rawDate).split('T')[0] || String(rawDate);
         const timeBottom = !isNaN(dateObj.getTime()) ? dateObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : (String(rawDate).split('T')[1] || '');
-        const entreprise = String(r.entrepriseName || '');
+  const entreprise = String(r.entrepriseName || '');
+  const entrepriseNif = String(r.entrepriseNif ?? '') || '';
         const montantRaw = parseAmount(r.amount ?? 0);
         const montant = `${formatWithDots(montantRaw)} MGA`;
         const description = String(r.description || '');
@@ -134,7 +135,9 @@ export class ReportsController {
   const hDateTop = doc.heightOfString(dateTop, { width: colDateW });
   const hTimeBottom = doc.heightOfString(timeBottom, { width: colDateW });
   const hDateTotal = hDateTop + hTimeBottom;
-  const hEnt = doc.heightOfString(entreprise, { width: colEntrepriseW });
+  const hEntName = doc.heightOfString(entreprise, { width: colEntrepriseW });
+  const hEntNif = entrepriseNif ? doc.heightOfString(`NIF: ${entrepriseNif}`, { width: colEntrepriseW }) : 0;
+  const hEnt = hEntName + hEntNif;
   const hMont = doc.heightOfString(montant, { width: colMontantW });
   const hDesc = doc.heightOfString(description, { width: colDescW });
   const rowHeight = Math.max(hDateTotal, hEnt, hMont, hDesc) + 8;
@@ -173,6 +176,10 @@ export class ReportsController {
     // time on next line inside same cell
     doc.fontSize(9).fillColor('#6b7280').text(timeBottom, xDate, y + hDateTop, { width: colDateW });
     doc.fontSize(10).fillColor('#111827').text(entreprise, xEntreprise, y, { width: colEntrepriseW });
+    if (entrepriseNif) {
+      // NIF below the company name, muted smaller text
+      doc.fontSize(9).fillColor('#6b7280').text(`NIF: ${entrepriseNif}`, xEntreprise, y + hEntName, { width: colEntrepriseW });
+    }
     // left-align montant to start at column left edge (more logical layout)
     doc.text(montant, xMontant, y, { width: colMontantW, align: 'left' });
         // truncate very long description to avoid runaway pages

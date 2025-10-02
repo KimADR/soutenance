@@ -1,6 +1,6 @@
 import { PrismaService } from '../prisma.service';
 import type { Prisma } from '@prisma/client';
-type MouvementType = 'CREDIT' | 'DEBIT';
+type MouvementType = 'CREDIT' | 'DEBIT' | 'TAXPAIMENT';
 type MouvementListItem = {
     id: number;
     amount: string;
@@ -16,6 +16,7 @@ type MouvementListItem = {
         id: number;
         name: string;
     } | null;
+    entrepriseNif?: string | null;
 };
 export declare class MouvementsService {
     private readonly prisma;

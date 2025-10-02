@@ -8,6 +8,7 @@ export declare class ReportsController {
             id: number;
             entrepriseId: number;
             entrepriseName?: string;
+            entrepriseNif?: string | null;
             date: string;
             amount: number;
             description?: string | null;

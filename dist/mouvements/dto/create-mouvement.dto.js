@@ -15,6 +15,7 @@ var MouvementTypeDto;
 (function (MouvementTypeDto) {
     MouvementTypeDto["CREDIT"] = "CREDIT";
     MouvementTypeDto["DEBIT"] = "DEBIT";
+    MouvementTypeDto["TAXPAIMENT"] = "TAXPAIMENT";
 })(MouvementTypeDto || (exports.MouvementTypeDto = MouvementTypeDto = {}));
 class CreateMouvementDto {
     entrepriseId;

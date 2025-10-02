@@ -36,14 +36,16 @@ let MouvementsService = class MouvementsService {
                 createdAt: true,
                 entrepriseId: true,
                 userId: true,
-                entreprise: { select: { id: true, name: true } },
+                entreprise: {
+                    select: { id: true, name: true, siret: true },
+                },
             },
             orderBy: { createdAt: 'desc' },
         });
         return rows.map((r) => ({
             id: Number(r.id),
             amount: String(r.amount),
-            type: r.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+            type: r.type === 'CREDIT' ? 'CREDIT' : r.type === 'TAXPAIMENT' ? 'TAXPAIMENT' : 'DEBIT',
             description: r.description,
             reference: r.reference,
             estPaiementImpot: r.estPaiementImpot,
@@ -56,6 +58,7 @@ let MouvementsService = class MouvementsService {
             entreprise: r.entreprise
                 ? { id: Number(r.entreprise.id), name: r.entreprise.name }
                 : null,
+            entrepriseNif: r.entreprise?.siret ?? null,
         }));
     }
     async createFromBody(body) {
@@ -68,7 +71,11 @@ let MouvementsService = class MouvementsService {
         if (!exists)
             throw new common_1.NotFoundException('Entreprise introuvable');
         const rawType = typeof body['type'] === 'string' ? body['type'] : '';
-        const typeStr = rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+        const typeStr = rawType === 'TAXPAIMENT'
+            ? 'TAXPAIMENT'
+            : rawType === 'RECETTE' || rawType === 'CREDIT'
+                ? 'CREDIT'
+                : 'DEBIT';
         const amountRaw = body['montant'] ?? body['amount'];
         const amountNum = Number(amountRaw);
         if (Number.isNaN(amountNum) || amountNum <= 0)
@@ -87,12 +94,18 @@ let MouvementsService = class MouvementsService {
                 estPaiementImpot: estPaiementImpot ?? undefined,
                 reference: reference ?? undefined,
             },
-            include: { entreprise: { select: { id: true, name: true } } },
+            include: {
+                entreprise: { select: { id: true, name: true, siret: true } },
+            },
         });
         return {
             id: Number(created.id),
             amount: String(created.amount),
-            type: created.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+            type: created.type === 'CREDIT'
+                ? 'CREDIT'
+                : created.type === 'TAXPAIMENT'
+                    ? 'TAXPAIMENT'
+                    : 'DEBIT',
             description: created.description,
             reference: created.reference,
             estPaiementImpot: created.estPaiementImpot,
@@ -105,6 +118,7 @@ let MouvementsService = class MouvementsService {
             entreprise: created.entreprise
                 ? { id: Number(created.entreprise.id), name: created.entreprise.name }
                 : null,
+            entrepriseNif: created.entreprise?.siret ?? null,
         };
     }
     async createFromMultipart(rawBody, files) {
@@ -134,7 +148,11 @@ let MouvementsService = class MouvementsService {
         if (!exists)
             throw new common_1.NotFoundException('Entreprise introuvable');
         const typeRaw = typeof payload['type'] === 'string' ? payload['type'] : '';
-        const typeStr = typeRaw === 'RECETTE' || typeRaw === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+        const typeStr = typeRaw === 'TAXPAIMENT'
+            ? 'TAXPAIMENT'
+            : typeRaw === 'RECETTE' || typeRaw === 'CREDIT'
+                ? 'CREDIT'
+                : 'DEBIT';
         const amountNum = Number(payload['montant'] ?? payload['amount']);
         if (Number.isNaN(amountNum) || amountNum <= 0)
             throw new common_1.BadRequestException('amount must be a positive number');
@@ -174,7 +192,11 @@ let MouvementsService = class MouvementsService {
             return {
                 id: Number(createdRow.id),
                 amount: String(createdRow.amount),
-                type: createdRow.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+                type: createdRow.type === 'CREDIT'
+                    ? 'CREDIT'
+                    : createdRow.type === 'TAXPAIMENT'
+                        ? 'TAXPAIMENT'
+                        : 'DEBIT',
                 description: createdRow.description,
                 reference: createdRow.reference,
                 estPaiementImpot: createdRow.estPaiementImpot,
@@ -216,7 +238,11 @@ let MouvementsService = class MouvementsService {
         if (!exists)
             throw new common_1.NotFoundException('Mouvement introuvable');
         const rawType = typeof body['type'] === 'string' ? body['type'] : '';
-        const typeStr = rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+        const typeStr = rawType === 'TAXPAIMENT'
+            ? 'TAXPAIMENT'
+            : rawType === 'RECETTE' || rawType === 'CREDIT'
+                ? 'CREDIT'
+                : 'DEBIT';
         const amountRaw = body['montant'] ?? body['amount'] ?? exists.amount;
         const amountNum = Number(amountRaw);
         if (Number.isNaN(amountNum) || amountNum <= 0)
@@ -255,12 +281,18 @@ let MouvementsService = class MouvementsService {
                 estPaiementImpot: estPaiementImpot ?? undefined,
                 entrepriseId: entrepriseIdToSet ?? undefined,
             },
-            include: { entreprise: { select: { id: true, name: true } } },
+            include: {
+                entreprise: { select: { id: true, name: true, siret: true } },
+            },
         });
         return {
             id: Number(updated.id),
             amount: String(updated.amount),
-            type: updated.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+            type: updated.type === 'CREDIT'
+                ? 'CREDIT'
+                : updated.type === 'TAXPAIMENT'
+                    ? 'TAXPAIMENT'
+                    : 'DEBIT',
             description: updated.description,
             reference: updated.reference,
             estPaiementImpot: updated.estPaiementImpot,
@@ -273,6 +305,7 @@ let MouvementsService = class MouvementsService {
             entreprise: updated.entreprise
                 ? { id: Number(updated.entreprise.id), name: updated.entreprise.name }
                 : null,
+            entrepriseNif: updated.entreprise?.siret ?? null,
         };
     }
     async remove(id) {
@@ -301,7 +334,11 @@ let MouvementsService = class MouvementsService {
         if (!exists)
             throw new common_1.NotFoundException('Mouvement introuvable');
         const rawType = typeof payload['type'] === 'string' ? payload['type'] : '';
-        const typeStr = rawType === 'RECETTE' || rawType === 'CREDIT' ? 'CREDIT' : 'DEBIT';
+        const typeStr = rawType === 'TAXPAIMENT'
+            ? 'TAXPAIMENT'
+            : rawType === 'RECETTE' || rawType === 'CREDIT'
+                ? 'CREDIT'
+                : 'DEBIT';
         const amountRaw = payload['montant'] ?? payload['amount'] ?? exists.amount;
         const amountNum = Number(amountRaw);
         if (Number.isNaN(amountNum) || amountNum <= 0)
@@ -357,12 +394,18 @@ let MouvementsService = class MouvementsService {
                 attachments: attachmentsMeta,
                 entrepriseId: entrepriseIdToSet ?? undefined,
             },
-            include: { entreprise: { select: { id: true, name: true } } },
+            include: {
+                entreprise: { select: { id: true, name: true, siret: true } },
+            },
         });
         return {
             id: Number(updated.id),
             amount: String(updated.amount),
-            type: updated.type === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+            type: updated.type === 'CREDIT'
+                ? 'CREDIT'
+                : updated.type === 'TAXPAIMENT'
+                    ? 'TAXPAIMENT'
+                    : 'DEBIT',
             description: updated.description,
             reference: updated.reference,
             estPaiementImpot: updated.estPaiementImpot,
@@ -375,6 +418,7 @@ let MouvementsService = class MouvementsService {
             entreprise: updated.entreprise
                 ? { id: Number(updated.entreprise.id), name: updated.entreprise.name }
                 : null,
+            entrepriseNif: updated.entreprise?.siret ?? null,
         };
     }
 };
