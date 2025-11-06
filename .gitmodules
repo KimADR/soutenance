@@ -1,0 +1,6 @@
+[submodule "server-nest"]
+	path = server-nest
+	url = git@github.com:KimADR/server-nest.git
+[submodule "smt-enligne"]
+	path = smt-enligne
+	url = git@github.com:KimADR/smt-enligne.git
