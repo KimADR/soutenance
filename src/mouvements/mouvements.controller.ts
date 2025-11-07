@@ -8,23 +8,30 @@ import {
   UploadedFiles,
   ParseIntPipe,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import { MouvementsService } from './mouvements.service';
 import { Param, Put, Delete } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Request } from 'express';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 
 @Controller('api/mouvements')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class MouvementsController {
   constructor(private readonly service: MouvementsService) {}
 
   @Get()
+  @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
   list(): Promise<any> {
     return this.service.list();
   }
 
   @Post()
+  @Roles('ADMIN_FISCAL')
   @UseInterceptors(
     FilesInterceptor('attachments', 10, {
       storage: memoryStorage(),
@@ -99,6 +106,7 @@ export class MouvementsController {
   }
 
   @Put(':id')
+  @Roles('ADMIN_FISCAL')
   @UseInterceptors(
     FilesInterceptor('attachments', 10, {
       storage: memoryStorage(),
@@ -165,6 +173,7 @@ export class MouvementsController {
   }
 
   @Delete(':id')
+  @Roles('ADMIN_FISCAL')
   async remove(@Param('id', ParseIntPipe) id: number): Promise<{ id: number }> {
     return this.service.remove(id);
   }

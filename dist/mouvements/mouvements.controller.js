@@ -18,6 +18,9 @@ const mouvements_service_1 = require("./mouvements.service");
 const common_2 = require("@nestjs/common");
 const platform_express_1 = require("@nestjs/platform-express");
 const multer_1 = require("multer");
+const jwt_auth_guard_1 = require("../auth/jwt-auth.guard");
+const roles_guard_1 = require("../auth/roles.guard");
+const roles_decorator_1 = require("../auth/roles.decorator");
 let MouvementsController = class MouvementsController {
     service;
     constructor(service) {
@@ -111,12 +114,14 @@ let MouvementsController = class MouvementsController {
 exports.MouvementsController = MouvementsController;
 __decorate([
     (0, common_1.Get)(),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], MouvementsController.prototype, "list", null);
 __decorate([
     (0, common_1.Post)(),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('attachments', 10, {
         storage: (0, multer_1.memoryStorage)(),
         limits: { fileSize: 10 * 1024 * 1024 },
@@ -130,6 +135,7 @@ __decorate([
 ], MouvementsController.prototype, "create", null);
 __decorate([
     (0, common_2.Put)(':id'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('attachments', 10, {
         storage: (0, multer_1.memoryStorage)(),
         limits: { fileSize: 10 * 1024 * 1024 },
@@ -144,6 +150,7 @@ __decorate([
 ], MouvementsController.prototype, "update", null);
 __decorate([
     (0, common_2.Delete)(':id'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL'),
     __param(0, (0, common_2.Param)('id', common_1.ParseIntPipe)),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Number]),
@@ -151,6 +158,7 @@ __decorate([
 ], MouvementsController.prototype, "remove", null);
 exports.MouvementsController = MouvementsController = __decorate([
     (0, common_1.Controller)('api/mouvements'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     __metadata("design:paramtypes", [mouvements_service_1.MouvementsService])
 ], MouvementsController);
 //# sourceMappingURL=mouvements.controller.js.map

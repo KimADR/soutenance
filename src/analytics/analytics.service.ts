@@ -38,15 +38,16 @@ export class AnalyticsService {
     const start = new Date(now);
     start.setMonth(start.getMonth() - months);
     const rows = (await this.prisma.$queryRaw<
-      Array<{ month: string; total: string }>
+      Array<{ month: string; revenus: string; depenses: string }>
     >`
       SELECT to_char(date_trunc('month', "createdAt"), 'YYYY-MM') as month,
-             SUM("amount") as total
+        SUM(CASE WHEN "type" = 'CREDIT' THEN "amount" ELSE 0 END) as revenus,
+        ABS(SUM(CASE WHEN "type" = 'DEBIT' THEN "amount" ELSE 0 END)) as depenses
       FROM "Mouvement"
       WHERE "createdAt" >= ${start}
       GROUP BY 1
       ORDER BY 1
-    `) as Array<{ month: string; total: string }>;
+    `) as Array<{ month: string; revenus: string; depenses: string }>;
     return rows;
   }
 

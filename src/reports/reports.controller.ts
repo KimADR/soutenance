@@ -4,22 +4,29 @@ import {
   Query,
   Res,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ReportsService } from './reports.service';
 import PDFDocument from 'pdfkit';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 
 @Controller('api/reports')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class ReportsController {
   constructor(private readonly service: ReportsService) {}
 
   @Get()
+  @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
   list(@Query() query: Record<string, string | undefined>) {
     // basic validation moved into service
     return this.service.list(query as any);
   }
 
   @Get('pdf')
+  @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
   async exportPdf(
     @Query() query: Record<string, string | undefined>,
     @Res() res: Response,

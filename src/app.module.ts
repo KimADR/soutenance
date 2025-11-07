@@ -6,6 +6,7 @@ import { UsersModule } from './users/users.module';
 import { MouvementsModule } from './mouvements/mouvements.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { ReportsModule } from './reports/reports.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ReportsModule } from './reports/reports.module';
     MouvementsModule,
     AnalyticsModule,
     ReportsModule,
+    AuthModule,
   ],
   controllers: [],
   providers: [PrismaService],

@@ -13,7 +13,8 @@ export declare class AnalyticsController {
     }>;
     monthly(months?: string): Promise<{
         month: string;
-        total: string;
+        revenus: string;
+        depenses: string;
     }[]>;
     sector(): Promise<{
         sector: string;

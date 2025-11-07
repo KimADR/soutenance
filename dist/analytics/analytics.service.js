@@ -45,7 +45,8 @@ let AnalyticsService = class AnalyticsService {
         start.setMonth(start.getMonth() - months);
         const rows = (await this.prisma.$queryRaw `
       SELECT to_char(date_trunc('month', "createdAt"), 'YYYY-MM') as month,
-             SUM("amount") as total
+        SUM(CASE WHEN "type" = 'CREDIT' THEN "amount" ELSE 0 END) as revenus,
+        ABS(SUM(CASE WHEN "type" = 'DEBIT' THEN "amount" ELSE 0 END)) as depenses
       FROM "Mouvement"
       WHERE "createdAt" >= ${start}
       GROUP BY 1

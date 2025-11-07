@@ -15,6 +15,7 @@ const users_module_1 = require("./users/users.module");
 const mouvements_module_1 = require("./mouvements/mouvements.module");
 const analytics_module_1 = require("./analytics/analytics.module");
 const reports_module_1 = require("./reports/reports.module");
+const auth_module_1 = require("./auth/auth.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -30,6 +31,7 @@ exports.AppModule = AppModule = __decorate([
             mouvements_module_1.MouvementsModule,
             analytics_module_1.AnalyticsModule,
             reports_module_1.ReportsModule,
+            auth_module_1.AuthModule,
         ],
         controllers: [],
         providers: [prisma_service_1.PrismaService],
