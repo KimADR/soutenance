@@ -33,12 +33,21 @@ let ReportsService = class ReportsService {
             throw new common_1.BadRequestException('entier attendu');
         return n;
     }
-    async list(filters) {
+    async list(filters, user) {
         const fromDate = this.parseDate(filters.from);
         const toDate = this.parseDate(filters.to);
-        const entrepriseId = filters.entrepriseId
+        let entrepriseId = filters.entrepriseId
             ? Number(filters.entrepriseId)
             : undefined;
+        if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+            const ent = user.entrepriseId ?? user.entreprise?.id ?? undefined;
+            if (ent) {
+                entrepriseId = Number(ent);
+            }
+            else {
+                return { rows: [], total: 0, page: 1, pageSize: 0 };
+            }
+        }
         if (filters.entrepriseId &&
             (!Number.isFinite(entrepriseId) || entrepriseId <= 0))
             throw new common_1.BadRequestException('entrepriseId invalide');
@@ -86,12 +95,19 @@ let ReportsService = class ReportsService {
         }));
         return { rows: normalized, total, page, pageSize };
     }
-    async listAll(filters) {
+    async listAll(filters, user) {
         const fromDate = this.parseDate(filters.from);
         const toDate = this.parseDate(filters.to);
-        const entrepriseId = filters.entrepriseId
+        let entrepriseId = filters.entrepriseId
             ? Number(filters.entrepriseId)
             : undefined;
+        if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+            const ent = user.entrepriseId ?? user.entreprise?.id ?? undefined;
+            if (ent)
+                entrepriseId = Number(ent);
+            else
+                return [];
+        }
         if (filters.entrepriseId &&
             (!Number.isFinite(entrepriseId) || entrepriseId <= 0))
             throw new common_1.BadRequestException('entrepriseId invalide');

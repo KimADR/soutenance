@@ -1,4 +1,6 @@
+import type { AuthUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma.service';
+import { AlertsService } from '../alerts/alerts.service';
 import type { Prisma } from '@prisma/client';
 type MouvementType = 'CREDIT' | 'DEBIT' | 'TAXPAIMENT';
 type MouvementListItem = {
@@ -20,15 +22,25 @@ type MouvementListItem = {
 };
 export declare class MouvementsService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly alertsService;
+    constructor(prisma: PrismaService, alertsService: AlertsService);
+    private normalizeAmount;
     private validateId;
-    list(): Promise<MouvementListItem[]>;
-    createFromBody(body: Record<string, unknown>): Promise<MouvementListItem>;
-    createFromMultipart(rawBody: Record<string, unknown>, files: Express.Multer.File[]): Promise<MouvementListItem>;
-    update(id: number, body?: Record<string, unknown>): Promise<MouvementListItem>;
-    remove(id: number): Promise<{
+    list(user?: AuthUser, period?: string, entrepriseId?: number): Promise<MouvementListItem[]>;
+    stats(user?: AuthUser, period?: string, entrepriseId?: number): Promise<{
+        totalRecettes: number;
+        totalDepenses: number;
+        totalDepensesImpots: number;
+        totalDepensesNormales: number;
+        soldeNet: number;
+    }>;
+    getById(id: number, user?: AuthUser): Promise<MouvementListItem>;
+    createFromBody(body: Record<string, unknown>, user?: AuthUser): Promise<MouvementListItem>;
+    createFromMultipart(rawBody: Record<string, unknown>, files: Express.Multer.File[], user?: AuthUser): Promise<MouvementListItem>;
+    update(id: number, body?: Record<string, unknown>, user?: AuthUser): Promise<MouvementListItem>;
+    remove(id: number, user?: AuthUser): Promise<{
         id: number;
     }>;
-    updateFromMultipart(id: number, rawBody: Record<string, unknown>, files: Express.Multer.File[]): Promise<MouvementListItem>;
+    updateFromMultipart(id: number, rawBody: Record<string, unknown>, files: Express.Multer.File[], user?: AuthUser): Promise<MouvementListItem>;
 }
 export {};

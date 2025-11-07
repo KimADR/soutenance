@@ -23,26 +23,29 @@ let AnalyticsController = class AnalyticsController {
     constructor(service) {
         this.service = service;
     }
-    summary(period) {
-        return this.service.summary(period);
+    summary(period, entrepriseId, req) {
+        if (process.env.NODE_ENV !== 'production') {
+            console.debug('[analytics.summary] req.user =', req?.user);
+        }
+        return this.service.summary(period, req?.user, entrepriseId ? Number(entrepriseId) : undefined);
     }
-    monthly(months) {
-        return this.service.monthly(Number(months || 6));
+    monthly(months, period, entrepriseId, req) {
+        return this.service.monthly(Number(months || 6), req?.user, period, entrepriseId ? Number(entrepriseId) : undefined);
     }
-    sector() {
-        return this.service.sector();
+    sector(req) {
+        return this.service.sector(req?.user);
     }
-    taxCompliance() {
-        return this.service.taxCompliance();
+    taxCompliance(req) {
+        return this.service.taxCompliance(req?.user);
     }
-    cashflow(weeks) {
-        return this.service.cashflow(Number(weeks || 4));
+    cashflow(weeks, entrepriseId, req) {
+        return this.service.cashflow(Number(weeks || 4), req?.user, entrepriseId ? Number(entrepriseId) : undefined);
     }
-    topEnterprises() {
-        return this.service.topEnterprises();
+    topEnterprises(entrepriseId, req) {
+        return this.service.topEnterprises(req?.user, entrepriseId ? Number(entrepriseId) : undefined);
     }
-    alerts() {
-        return this.service.alerts();
+    alerts(period, entrepriseId, req) {
+        return this.service.alerts(period, req?.user, entrepriseId ? Number(entrepriseId) : undefined);
     }
 };
 exports.AnalyticsController = AnalyticsController;
@@ -50,52 +53,66 @@ __decorate([
     (0, common_1.Get)('summary'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
     __param(0, (0, common_1.Query)('period')),
+    __param(1, (0, common_1.Query)('entrepriseId')),
+    __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, String, Object]),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "summary", null);
 __decorate([
     (0, common_1.Get)('monthly'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
     __param(0, (0, common_1.Query)('months')),
+    __param(1, (0, common_1.Query)('period')),
+    __param(2, (0, common_1.Query)('entrepriseId')),
+    __param(3, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, String, String, Object]),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "monthly", null);
 __decorate([
     (0, common_1.Get)('sector'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "sector", null);
 __decorate([
     (0, common_1.Get)('tax-compliance'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "taxCompliance", null);
 __decorate([
     (0, common_1.Get)('cashflow'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
     __param(0, (0, common_1.Query)('weeks')),
+    __param(1, (0, common_1.Query)('entrepriseId')),
+    __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, String, Object]),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "cashflow", null);
 __decorate([
     (0, common_1.Get)('top-enterprises'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Query)('entrepriseId')),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "topEnterprises", null);
 __decorate([
     (0, common_1.Get)('alerts'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Query)('period')),
+    __param(1, (0, common_1.Query)('entrepriseId')),
+    __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String, String, Object]),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "alerts", null);
 exports.AnalyticsController = AnalyticsController = __decorate([

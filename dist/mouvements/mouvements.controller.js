@@ -26,8 +26,15 @@ let MouvementsController = class MouvementsController {
     constructor(service) {
         this.service = service;
     }
-    list() {
-        return this.service.list();
+    list(req, period, entrepriseId) {
+        return this.service.list(req.user, period, entrepriseId ? Number(entrepriseId) : undefined);
+    }
+    async stats(req, period, entrepriseId) {
+        const entId = entrepriseId ? Number(entrepriseId) : undefined;
+        return this.service.stats(req.user, period, entId);
+    }
+    async getOne(id, req) {
+        return this.service.getById(id, req.user);
     }
     async create(req, body, files) {
         const entrepriseIdRaw = body['entrepriseId'] ?? body['entreprise_id'];
@@ -57,9 +64,9 @@ let MouvementsController = class MouvementsController {
             catch {
             }
             if (files && files.length > 0) {
-                return await this.service.createFromMultipart(req.body, files);
+                return await this.service.createFromMultipart(req.body, files, req.user);
             }
-            return await this.service.createFromBody(body);
+            return await this.service.createFromBody(body, req.user);
         }
         catch (err) {
             try {
@@ -93,9 +100,9 @@ let MouvementsController = class MouvementsController {
             catch {
             }
             if (files && files.length > 0) {
-                return await this.service.updateFromMultipart(id, req.body, files);
+                return await this.service.updateFromMultipart(id, req.body, files, req.user);
             }
-            return await this.service.update(id, body);
+            return await this.service.update(id, body, req.user);
         }
         catch (err) {
             try {
@@ -107,21 +114,43 @@ let MouvementsController = class MouvementsController {
             throw err;
         }
     }
-    async remove(id) {
-        return this.service.remove(id);
+    async remove(id, req) {
+        return this.service.remove(id, req.user);
     }
 };
 exports.MouvementsController = MouvementsController;
 __decorate([
     (0, common_1.Get)(),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Query)('period')),
+    __param(2, (0, common_1.Query)('entrepriseId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], MouvementsController.prototype, "list", null);
 __decorate([
+    (0, common_1.Get)('stats'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Query)('period')),
+    __param(2, (0, common_1.Query)('entrepriseId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], MouvementsController.prototype, "stats", null);
+__decorate([
+    (0, common_1.Get)(':id'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_2.Param)('id', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Object]),
+    __metadata("design:returntype", Promise)
+], MouvementsController.prototype, "getOne", null);
+__decorate([
     (0, common_1.Post)(),
-    (0, roles_decorator_1.Roles)('ADMIN_FISCAL'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'ENTREPRISE'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('attachments', 10, {
         storage: (0, multer_1.memoryStorage)(),
         limits: { fileSize: 10 * 1024 * 1024 },
@@ -135,7 +164,7 @@ __decorate([
 ], MouvementsController.prototype, "create", null);
 __decorate([
     (0, common_2.Put)(':id'),
-    (0, roles_decorator_1.Roles)('ADMIN_FISCAL'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'ENTREPRISE'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('attachments', 10, {
         storage: (0, multer_1.memoryStorage)(),
         limits: { fileSize: 10 * 1024 * 1024 },
@@ -150,10 +179,11 @@ __decorate([
 ], MouvementsController.prototype, "update", null);
 __decorate([
     (0, common_2.Delete)(':id'),
-    (0, roles_decorator_1.Roles)('ADMIN_FISCAL'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'ENTREPRISE'),
     __param(0, (0, common_2.Param)('id', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number]),
+    __metadata("design:paramtypes", [Number, Object]),
     __metadata("design:returntype", Promise)
 ], MouvementsController.prototype, "remove", null);
 exports.MouvementsController = MouvementsController = __decorate([

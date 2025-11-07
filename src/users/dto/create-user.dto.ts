@@ -6,6 +6,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  IsNumber,
 } from 'class-validator';
 
 export enum RoleDto {
@@ -82,4 +83,8 @@ export class UpdateUserDto {
   @IsString()
   @MaxLength(1000000)
   avatar?: string;
+
+  @IsOptional()
+  @IsNumber()
+  entrepriseId?: number | null;
 }

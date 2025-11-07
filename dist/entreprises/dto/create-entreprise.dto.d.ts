@@ -22,6 +22,7 @@ export declare class CreateEntrepriseDto {
     description?: string;
     status?: EnterpriseStatusDto;
     taxType?: TaxTypeDto;
+    userId?: number;
 }
 export declare class UpdateEntrepriseDto {
     name?: string;
@@ -38,4 +39,5 @@ export declare class UpdateEntrepriseDto {
     description?: string;
     status?: EnterpriseStatusDto;
     taxType?: TaxTypeDto;
+    userId?: number | null;
 }

@@ -18,8 +18,6 @@ import { PrismaService } from '../prisma.service';
   ],
   providers: [JwtStrategy, AuthService, PrismaService],
   controllers: [AuthController],
-  exports: [AuthService],
+  exports: [AuthService, JwtModule],
 })
 export class AuthModule {}
-
-

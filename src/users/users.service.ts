@@ -20,8 +20,13 @@ function isRole(v: unknown): v is Role {
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  list() {
+  list(filter?: { entrepriseId?: number }) {
+    const where: Prisma.UserWhereInput = {};
+    if (filter?.entrepriseId !== undefined) {
+      where.entrepriseId = filter.entrepriseId;
+    }
     return this.prisma.user.findMany({
+      where,
       select: {
         id: true,
         username: true,
@@ -32,6 +37,8 @@ export class UsersService {
         role: true,
         isActive: true,
         createdAt: true,
+        entrepriseId: true,
+        entreprise: { select: { id: true, name: true } },
       },
     });
   }
@@ -97,6 +104,8 @@ export class UsersService {
         role: true,
         isActive: true,
         createdAt: true,
+        entrepriseId: true,
+        entreprise: { select: { id: true, name: true } },
       },
     });
     if (!user) throw new NotFoundException('Not found');
@@ -104,17 +113,25 @@ export class UsersService {
   }
 
   async update(id: number, input: UpdateUserDto) {
-    const data: Prisma.UserUpdateInput = {} as Prisma.UserUpdateInput;
-    if (input.username) data.username = input.username as string;
-    if (input.email) data.email = input.email as string;
+    const data: Prisma.UserUncheckedUpdateInput =
+      {} as Prisma.UserUncheckedUpdateInput;
+    if (input.username) data.username = input.username;
+    if (input.email) data.email = input.email;
     if (input.password)
       data.password = await bcrypt.hash(String(input.password), 10);
-    if (input.phone) data.phone = input.phone as string;
-    if (input.fullName) data.fullName = input.fullName as string;
-    if (input.avatar) data.avatar = input.avatar as string;
+    if (input.phone) data.phone = input.phone;
+    if (input.fullName) data.fullName = input.fullName;
+    if (input.avatar) data.avatar = input.avatar;
     if (input.role) {
       const r = input.role as unknown as string;
-      data.role = isRole(r) ? (r as Role) : ('ENTREPRISE' as Role);
+      data.role = isRole(r) ? r : 'ENTREPRISE';
+    }
+
+    // allow updating entrepriseId explicitly (including clearing with null)
+    if (Object.prototype.hasOwnProperty.call(input, 'entrepriseId')) {
+      // Prisma accepts null to clear the relation
+      data.entrepriseId =
+        input.entrepriseId === null ? null : (input.entrepriseId as number);
     }
 
     try {

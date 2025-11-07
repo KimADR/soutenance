@@ -7,7 +7,11 @@ import {
   Post,
   Put,
   UseGuards,
+  Req,
+  ForbiddenException,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuthUser } from '../auth/auth.types';
 import { EntreprisesService } from './entreprises.service';
 import {
   CreateEntrepriseDto,
@@ -24,7 +28,15 @@ export class EntreprisesController {
 
   @Get()
   @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
-  findAll() {
+  findAll(@Req() req?: Request & { user?: AuthUser }) {
+    const user = req?.user as AuthUser | undefined;
+    // if the authenticated user is an entreprise, only return their entreprise
+    if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+      const entId = user.entrepriseId ?? user.entreprise?.id ?? null;
+      if (entId) return this.service.findAll(Number(entId));
+      // no entreprise assigned -> return empty array
+      return [];
+    }
     return this.service.findAll();
   }
 
@@ -36,7 +48,15 @@ export class EntreprisesController {
 
   @Get(':id')
   @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
-  findOne(@Param('id') id: string) {
+  findOne(@Req() req: Request & { user?: AuthUser }, @Param('id') id: string) {
+    const user = req.user as AuthUser | undefined;
+    const entId = Number(id);
+    if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+      const userEnt = user.entrepriseId ?? user.entreprise?.id ?? null;
+      if (!userEnt || Number(userEnt) !== entId) {
+        throw new ForbiddenException('Accès refusé');
+      }
+    }
     return this.service.findOne(Number(id));
   }
 

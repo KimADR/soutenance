@@ -1,79 +1,85 @@
+import type { Request } from 'express';
+import type { AuthUser } from '../auth/auth.types';
 import { EntreprisesService } from './entreprises.service';
 import { CreateEntrepriseDto, UpdateEntrepriseDto } from './dto/create-entreprise.dto';
 export declare class EntreprisesController {
     private readonly service;
     constructor(service: EntreprisesService);
-    findAll(): import("@prisma/client").Prisma.PrismaPromise<{
+    findAll(req?: Request & {
+        user?: AuthUser;
+    }): never[] | import("@prisma/client").Prisma.PrismaPromise<{
+        description: string | null;
         name: string;
+        id: number;
+        createdAt: Date;
+        status: import("@prisma/client").$Enums.EnterpriseStatus;
+        phone: string | null;
+        sector: string | null;
         siret: string | null;
         address: string | null;
         contactEmail: string | null;
-        phone: string | null;
-        sector: string | null;
+        taxType: import("@prisma/client").$Enums.TaxType;
         legalForm: string | null;
         activity: string | null;
         annualRevenue: number | null;
         city: string | null;
         postalCode: string | null;
-        description: string | null;
-        status: import("@prisma/client").$Enums.EnterpriseStatus;
-        taxType: import("@prisma/client").$Enums.TaxType;
-        id: number;
-        createdAt: Date;
     }[]>;
     create(dto: CreateEntrepriseDto): Promise<{
+        description: string | null;
         name: string;
+        id: number;
+        createdAt: Date;
+        status: import("@prisma/client").$Enums.EnterpriseStatus;
+        phone: string | null;
+        sector: string | null;
         siret: string | null;
         address: string | null;
         contactEmail: string | null;
-        phone: string | null;
-        sector: string | null;
+        taxType: import("@prisma/client").$Enums.TaxType;
         legalForm: string | null;
         activity: string | null;
         annualRevenue: number | null;
         city: string | null;
         postalCode: string | null;
-        description: string | null;
-        status: import("@prisma/client").$Enums.EnterpriseStatus;
-        taxType: import("@prisma/client").$Enums.TaxType;
-        id: number;
-        createdAt: Date;
     }>;
-    findOne(id: string): Promise<{
+    findOne(req: Request & {
+        user?: AuthUser;
+    }, id: string): Promise<{
+        description: string | null;
         name: string;
+        id: number;
+        createdAt: Date;
+        status: import("@prisma/client").$Enums.EnterpriseStatus;
+        phone: string | null;
+        sector: string | null;
         siret: string | null;
         address: string | null;
         contactEmail: string | null;
-        phone: string | null;
-        sector: string | null;
+        taxType: import("@prisma/client").$Enums.TaxType;
         legalForm: string | null;
         activity: string | null;
         annualRevenue: number | null;
         city: string | null;
         postalCode: string | null;
-        description: string | null;
-        status: import("@prisma/client").$Enums.EnterpriseStatus;
-        taxType: import("@prisma/client").$Enums.TaxType;
-        id: number;
-        createdAt: Date;
     }>;
     update(id: string, dto: UpdateEntrepriseDto): Promise<{
+        description: string | null;
         name: string;
+        id: number;
+        createdAt: Date;
+        status: import("@prisma/client").$Enums.EnterpriseStatus;
+        phone: string | null;
+        sector: string | null;
         siret: string | null;
         address: string | null;
         contactEmail: string | null;
-        phone: string | null;
-        sector: string | null;
+        taxType: import("@prisma/client").$Enums.TaxType;
         legalForm: string | null;
         activity: string | null;
         annualRevenue: number | null;
         city: string | null;
         postalCode: string | null;
-        description: string | null;
-        status: import("@prisma/client").$Enums.EnterpriseStatus;
-        taxType: import("@prisma/client").$Enums.TaxType;
-        id: number;
-        createdAt: Date;
     }>;
     remove(id: string): Promise<{
         ok: boolean;

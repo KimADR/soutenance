@@ -9,7 +9,9 @@ import {
   ParseIntPipe,
   BadRequestException,
   UseGuards,
+  Query,
 } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types';
 import { MouvementsService } from './mouvements.service';
 import { Param, Put, Delete } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -26,12 +28,41 @@ export class MouvementsController {
 
   @Get()
   @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
-  list(): Promise<any> {
-    return this.service.list();
+  list(
+    @Req() req: Request & { user?: AuthUser },
+    @Query('period') period?: string,
+    @Query('entrepriseId') entrepriseId?: string,
+  ): Promise<any> {
+    // service will inspect req.user if needed; admin can pass entrepriseId
+    return this.service.list(
+      req.user as AuthUser | undefined,
+      period,
+      entrepriseId ? Number(entrepriseId) : undefined,
+    );
+  }
+
+  @Get('stats')
+  @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
+  async stats(
+    @Req() req: Request & { user?: AuthUser },
+    @Query('period') period?: string,
+    @Query('entrepriseId') entrepriseId?: string,
+  ): Promise<any> {
+    const entId = entrepriseId ? Number(entrepriseId) : undefined;
+    return this.service.stats(req.user as AuthUser | undefined, period, entId);
+  }
+
+  @Get(':id')
+  @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
+  async getOne(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request & { user?: AuthUser },
+  ): Promise<any> {
+    return this.service.getById(id, req.user as AuthUser | undefined);
   }
 
   @Post()
-  @Roles('ADMIN_FISCAL')
+  @Roles('ADMIN_FISCAL', 'ENTREPRISE')
   @UseInterceptors(
     FilesInterceptor('attachments', 10, {
       storage: memoryStorage(),
@@ -39,7 +70,7 @@ export class MouvementsController {
     }),
   )
   async create(
-    @Req() req: Request,
+    @Req() req: Request & { user?: AuthUser },
     @Body() body: Record<string, unknown>,
     @UploadedFiles() files?: Express.Multer.File[],
   ): Promise<any> {
@@ -89,11 +120,15 @@ export class MouvementsController {
         return await this.service.createFromMultipart(
           req.body as Record<string, unknown>,
           files,
+          req.user as AuthUser | undefined,
         );
       }
 
       // Otherwise expect JSON body
-      return await this.service.createFromBody(body);
+      return await this.service.createFromBody(
+        body,
+        req.user as AuthUser | undefined,
+      );
     } catch (err: unknown) {
       try {
         const stack = (err as { stack?: string })?.stack ?? String(err);
@@ -106,7 +141,7 @@ export class MouvementsController {
   }
 
   @Put(':id')
-  @Roles('ADMIN_FISCAL')
+  @Roles('ADMIN_FISCAL', 'ENTREPRISE')
   @UseInterceptors(
     FilesInterceptor('attachments', 10, {
       storage: memoryStorage(),
@@ -115,7 +150,7 @@ export class MouvementsController {
   )
   async update(
     @Param('id', ParseIntPipe) id: number,
-    @Req() req: Request,
+    @Req() req: Request & { user?: AuthUser },
     @Body() body: Record<string, unknown>,
     @UploadedFiles() files?: Express.Multer.File[],
   ): Promise<any> {
@@ -157,10 +192,15 @@ export class MouvementsController {
           id,
           req.body as Record<string, unknown>,
           files,
+          req.user as AuthUser | undefined,
         );
       }
 
-      return await this.service.update(id, body);
+      return await this.service.update(
+        id,
+        body,
+        req.user as AuthUser | undefined,
+      );
     } catch (err: unknown) {
       try {
         const stack = (err as { stack?: string })?.stack ?? String(err);
@@ -173,8 +213,11 @@ export class MouvementsController {
   }
 
   @Delete(':id')
-  @Roles('ADMIN_FISCAL')
-  async remove(@Param('id', ParseIntPipe) id: number): Promise<{ id: number }> {
-    return this.service.remove(id);
+  @Roles('ADMIN_FISCAL', 'ENTREPRISE')
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request & { user?: AuthUser },
+  ): Promise<{ id: number }> {
+    return this.service.remove(id, req.user as AuthUser | undefined);
   }
 }

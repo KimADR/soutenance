@@ -14,6 +14,7 @@ export declare class AuthController {
             fullName: string | null;
             avatar: string | null;
             role: import("@prisma/client").$Enums.Role;
+            entrepriseId: number | null;
         };
     }>;
 }

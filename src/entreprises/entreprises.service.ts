@@ -8,13 +8,21 @@ import {
   CreateEntrepriseDto,
   UpdateEntrepriseDto,
 } from './dto/create-entreprise.dto';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class EntreprisesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
+  /**
+   * If entrepriseId is provided, return only that entreprise (used for ENTREPRISE role scoping).
+   */
+  findAll(entrepriseId?: number) {
+    if (typeof entrepriseId === 'number' && Number.isFinite(entrepriseId)) {
+      return this.prisma.entreprise.findMany({
+        where: { id: Number(entrepriseId) },
+      });
+    }
     return this.prisma.entreprise.findMany();
   }
 
@@ -42,8 +50,33 @@ export class EntreprisesService {
     if (input.taxType) data.taxType = input.taxType;
 
     try {
-      return await this.prisma.entreprise.create({ data });
+      // If a userId is provided, run creation + user assignment in a transaction
+      if (typeof input.userId === 'number') {
+        const created = await this.prisma.$transaction(async (tx) => {
+          const c = await tx.entreprise.create({ data });
+          await tx.user.update({
+            where: { id: input.userId },
+            data: { entrepriseId: c.id },
+          });
+          return c;
+        });
+        return created;
+      }
+
+      // no user assignment requested — simple create
+      const created = await this.prisma.entreprise.create({ data });
+      return created;
     } catch (err: unknown) {
+      // Better error message for unique constraint on SIRET
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        // You can inspect err.meta to find the target fields if needed
+        throw new BadRequestException(
+          'Une entreprise avec ce SIRET existe déjà.',
+        );
+      }
       const message = (err as { message?: string })?.message ?? String(err);
       throw new BadRequestException(message);
     }
@@ -78,7 +111,48 @@ export class EntreprisesService {
     if (input.taxType) data.taxType = input.taxType;
 
     try {
-      return await this.prisma.entreprise.update({ where: { id }, data });
+      const updated = await this.prisma.entreprise.update({
+        where: { id },
+        data,
+      });
+
+      // Handle optional user reassignment. If input.userId is provided, we want to:
+      // - clear entrepriseId from any previous user linked to this entreprise (if a different user is assigned)
+      // - set entrepriseId on the new user (or clear if null)
+      if (Object.prototype.hasOwnProperty.call(input, 'userId')) {
+        // find previously assigned user (if any)
+        const prev = await this.prisma.user.findFirst({
+          where: { entrepriseId: id },
+        });
+        const prevId = prev ? prev.id : null;
+        const newId = typeof input.userId === 'number' ? input.userId : null;
+
+        // if prev exists and is different from newId, clear prev
+        if (prevId && prevId !== newId) {
+          try {
+            await this.prisma.user.update({
+              where: { id: prevId },
+              data: { entrepriseId: null },
+            });
+          } catch (e) {
+            console.error('Failed to clear previous user entrepriseId', e);
+          }
+        }
+
+        // assign new user if newId is set
+        if (newId) {
+          try {
+            await this.prisma.user.update({
+              where: { id: newId },
+              data: { entrepriseId: id },
+            });
+          } catch (e) {
+            console.error('Failed to assign new user to entreprise', e);
+          }
+        }
+      }
+
+      return updated;
     } catch (err: unknown) {
       const message = (err as { message?: string })?.message ?? String(err);
       throw new BadRequestException(message);

@@ -23,6 +23,7 @@ model User {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   mouvements   Mouvement[] @relation("UserMouvements")
+  notifications Notification[]
 }
 
 model Entreprise {
@@ -43,6 +44,7 @@ model Entreprise {
   description   String?
   users         User[]
   mouvements    Mouvement[]
+  alerts        Alert[]
   createdAt     DateTime          @default(now())
 }
 
@@ -70,6 +72,39 @@ model Mouvement {
   estPaiementImpot Boolean @default(false)
   attachments  Json?
   createdAt    DateTime       @default(now())
+  alerts       Alert[]
+}
+
+model Alert {
+  id           Int       @id @default(autoincrement())
+  type         String
+  level        String    @default("simple") // simple | warning | urgent
+  status       String    @default("open")   // open | resolved | dismissed
+  entrepriseId Int
+  mouvementId  Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  resolvedAt   DateTime?
+  notifiedAt   DateTime?
+  notes        String?
+
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+  mouvement    Mouvement? @relation(fields: [mouvementId], references: [id])
+  notifications Notification[]
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  alertId   Int?
+  payload   Json
+  read      Boolean  @default(false)
+  deleted   Boolean  @default(false)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  alert     Alert?   @relation(fields: [alertId], references: [id])
 }
 
 enum Role {

@@ -1,5 +1,6 @@
+import type { AuthUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma.service';
-type ReportRow = {
+export type ReportRow = {
     id: number;
     entrepriseId: number;
     entrepriseName?: string;
@@ -18,12 +19,13 @@ type ListFilters = {
     pageSize?: string;
     limit?: number;
 };
+export type ListFiltersExport = ListFilters;
 export declare class ReportsService {
     private readonly prisma;
     constructor(prisma: PrismaService);
     private parseDate;
     private parsePositiveInt;
-    list(filters: ListFilters): Promise<{
+    list(filters: ListFilters, user?: AuthUser): Promise<{
         rows: ReportRow[];
         total: number;
         page: number;
@@ -31,7 +33,7 @@ export declare class ReportsService {
     }>;
     listAll(filters: ListFilters & {
         limit?: number;
-    }): Promise<{
+    }, user?: AuthUser): Promise<{
         id: number;
         entrepriseId: number;
         entrepriseName: string;

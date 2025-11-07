@@ -1,8 +1,10 @@
 import { PrismaService } from '../prisma.service';
+import type { AuthUser } from '../auth/auth.types';
 export declare class AnalyticsService {
     private readonly prisma;
     constructor(prisma: PrismaService);
-    summary(period?: string): Promise<{
+    private normalizeAmount;
+    summary(period?: string, user?: AuthUser, entrepriseId?: number): Promise<{
         entreprises: number;
         revenusTotal: number;
         depensesTotal: number;
@@ -11,33 +13,36 @@ export declare class AnalyticsService {
         depensesGrowthPercent: number;
         taxesDue: number;
     }>;
-    monthly(months?: number): Promise<{
+    monthly(months?: number, user?: AuthUser, period?: string, entrepriseId?: number): Promise<Array<{
         month: string;
-        revenus: string;
-        depenses: string;
-    }[]>;
-    sector(): Promise<{
+        revenus: number;
+        depenses: number;
+    }>>;
+    sector(user?: AuthUser): Promise<{
         sector: string;
-        revenus: string;
+        revenus: number;
     }[]>;
-    taxCompliance(): Promise<{
+    taxCompliance(user?: AuthUser): Promise<{
         name: string;
         statut: string;
     }[]>;
-    cashflow(weeks?: number): Promise<{
+    cashflow(weeks?: number, user?: AuthUser, entrepriseId?: number): Promise<{
         week: string;
-        total: string;
+        total: number;
     }[]>;
-    topEnterprises(): Promise<{
+    topEnterprises(user?: AuthUser, entrepriseId?: number): Promise<{
+        name: string;
+        revenus: number;
+    }[] | {
         name: string;
         revenus: string;
     }[]>;
-    alerts(): Promise<{
+    alerts(period?: string, user?: AuthUser, entrepriseId?: number): Promise<{
         id: string;
         type: string;
         enterprise: string;
         dueDate: Date;
-        amount: string;
+        amount: number;
         priority: string;
         status: string;
         monthsSinceCreated: number;

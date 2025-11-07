@@ -57,10 +57,7 @@ let AuthService = class AuthService {
     async validateUser(usernameOrEmail, password) {
         const user = await this.prisma.user.findFirst({
             where: {
-                OR: [
-                    { username: usernameOrEmail },
-                    { email: usernameOrEmail },
-                ],
+                OR: [{ username: usernameOrEmail }, { email: usernameOrEmail }],
             },
         });
         if (!user)
@@ -85,6 +82,7 @@ let AuthService = class AuthService {
                 fullName: user.fullName,
                 avatar: user.avatar,
                 role: user.role,
+                entrepriseId: user.entrepriseId ?? null,
             },
         };
     }

@@ -12,12 +12,18 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EntreprisesService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma.service");
+const client_1 = require("@prisma/client");
 let EntreprisesService = class EntreprisesService {
     prisma;
     constructor(prisma) {
         this.prisma = prisma;
     }
-    findAll() {
+    findAll(entrepriseId) {
+        if (typeof entrepriseId === 'number' && Number.isFinite(entrepriseId)) {
+            return this.prisma.entreprise.findMany({
+                where: { id: Number(entrepriseId) },
+            });
+        }
         return this.prisma.entreprise.findMany();
     }
     async create(input) {
@@ -43,9 +49,25 @@ let EntreprisesService = class EntreprisesService {
         if (input.taxType)
             data.taxType = input.taxType;
         try {
-            return await this.prisma.entreprise.create({ data });
+            if (typeof input.userId === 'number') {
+                const created = await this.prisma.$transaction(async (tx) => {
+                    const c = await tx.entreprise.create({ data });
+                    await tx.user.update({
+                        where: { id: input.userId },
+                        data: { entrepriseId: c.id },
+                    });
+                    return c;
+                });
+                return created;
+            }
+            const created = await this.prisma.entreprise.create({ data });
+            return created;
         }
         catch (err) {
+            if (err instanceof client_1.Prisma.PrismaClientKnownRequestError &&
+                err.code === 'P2002') {
+                throw new common_1.BadRequestException('Une entreprise avec ce SIRET existe déjà.');
+            }
             const message = err?.message ?? String(err);
             throw new common_1.BadRequestException(message);
         }
@@ -88,7 +110,40 @@ let EntreprisesService = class EntreprisesService {
         if (input.taxType)
             data.taxType = input.taxType;
         try {
-            return await this.prisma.entreprise.update({ where: { id }, data });
+            const updated = await this.prisma.entreprise.update({
+                where: { id },
+                data,
+            });
+            if (Object.prototype.hasOwnProperty.call(input, 'userId')) {
+                const prev = await this.prisma.user.findFirst({
+                    where: { entrepriseId: id },
+                });
+                const prevId = prev ? prev.id : null;
+                const newId = typeof input.userId === 'number' ? input.userId : null;
+                if (prevId && prevId !== newId) {
+                    try {
+                        await this.prisma.user.update({
+                            where: { id: prevId },
+                            data: { entrepriseId: null },
+                        });
+                    }
+                    catch (e) {
+                        console.error('Failed to clear previous user entrepriseId', e);
+                    }
+                }
+                if (newId) {
+                    try {
+                        await this.prisma.user.update({
+                            where: { id: newId },
+                            data: { entrepriseId: id },
+                        });
+                    }
+                    catch (e) {
+                        console.error('Failed to assign new user to entreprise', e);
+                    }
+                }
+            }
+            return updated;
         }
         catch (err) {
             const message = err?.message ?? String(err);

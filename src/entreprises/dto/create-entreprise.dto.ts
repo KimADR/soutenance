@@ -88,6 +88,12 @@ export class CreateEntrepriseDto {
   @IsOptional()
   @IsEnum(TaxTypeDto)
   taxType?: TaxTypeDto;
+
+  // Optionally assign an existing user to this entreprise on create
+  @IsOptional()
+  @IsNumber()
+  @IsPositive()
+  userId?: number;
 }
 
 export class UpdateEntrepriseDto {
@@ -158,4 +164,10 @@ export class UpdateEntrepriseDto {
   @IsOptional()
   @IsEnum(TaxTypeDto)
   taxType?: TaxTypeDto;
+
+  // Optionally change assigned user for this entreprise
+  @IsOptional()
+  @IsNumber()
+  @IsPositive()
+  userId?: number | null;
 }

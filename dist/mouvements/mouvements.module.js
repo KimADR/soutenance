@@ -11,12 +11,14 @@ const common_1 = require("@nestjs/common");
 const mouvements_controller_1 = require("./mouvements.controller");
 const mouvements_service_1 = require("./mouvements.service");
 const prisma_service_1 = require("../prisma.service");
+const alerts_module_1 = require("../alerts/alerts.module");
 let MouvementsModule = class MouvementsModule {
 };
 exports.MouvementsModule = MouvementsModule;
 exports.MouvementsModule = MouvementsModule = __decorate([
     (0, common_1.Module)({
         controllers: [mouvements_controller_1.MouvementsController],
+        imports: [alerts_module_1.AlertsModule],
         providers: [mouvements_service_1.MouvementsService, prisma_service_1.PrismaService],
     })
 ], MouvementsModule);

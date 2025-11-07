@@ -24,13 +24,28 @@ let EntreprisesController = class EntreprisesController {
     constructor(service) {
         this.service = service;
     }
-    findAll() {
+    findAll(req) {
+        const user = req?.user;
+        if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+            const entId = user.entrepriseId ?? user.entreprise?.id ?? null;
+            if (entId)
+                return this.service.findAll(Number(entId));
+            return [];
+        }
         return this.service.findAll();
     }
     create(dto) {
         return this.service.create(dto);
     }
-    findOne(id) {
+    findOne(req, id) {
+        const user = req.user;
+        const entId = Number(id);
+        if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+            const userEnt = user.entrepriseId ?? user.entreprise?.id ?? null;
+            if (!userEnt || Number(userEnt) !== entId) {
+                throw new common_1.ForbiddenException('Accès refusé');
+            }
+        }
         return this.service.findOne(Number(id));
     }
     update(id, dto) {
@@ -45,8 +60,9 @@ exports.EntreprisesController = EntreprisesController;
 __decorate([
     (0, common_1.Get)(),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], EntreprisesController.prototype, "findAll", null);
 __decorate([
@@ -60,9 +76,10 @@ __decorate([
 __decorate([
     (0, common_1.Get)(':id'),
     (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
-    __param(0, (0, common_1.Param)('id')),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], EntreprisesController.prototype, "findOne", null);
 __decorate([

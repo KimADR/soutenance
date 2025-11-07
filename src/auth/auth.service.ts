@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma.service';
@@ -13,10 +17,7 @@ export class AuthService {
   async validateUser(usernameOrEmail: string, password: string) {
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [
-          { username: usernameOrEmail },
-          { email: usernameOrEmail },
-        ],
+        OR: [{ username: usernameOrEmail }, { email: usernameOrEmail }],
       },
     });
     if (!user) throw new UnauthorizedException('Identifiants invalides');
@@ -39,9 +40,8 @@ export class AuthService {
         fullName: user.fullName,
         avatar: user.avatar,
         role: user.role,
+        entrepriseId: user.entrepriseId ?? null,
       },
     };
   }
 }
-
-

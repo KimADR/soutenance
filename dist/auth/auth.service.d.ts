@@ -5,19 +5,19 @@ export declare class AuthService {
     private readonly prisma;
     constructor(jwt: JwtService, prisma: PrismaService);
     validateUser(usernameOrEmail: string, password: string): Promise<{
-        phone: string | null;
         id: number;
+        entrepriseId: number | null;
         createdAt: Date;
+        updatedAt: Date;
         username: string;
         email: string;
         password: string;
         fullName: string | null;
+        phone: string | null;
         avatar: string | null;
         role: import("@prisma/client").$Enums.Role;
         taxId: string | null;
         isActive: boolean;
-        updatedAt: Date;
-        entrepriseId: number | null;
     }>;
     login(usernameOrEmail: string, password: string): Promise<{
         access_token: string;
@@ -28,6 +28,7 @@ export declare class AuthService {
             fullName: string | null;
             avatar: string | null;
             role: import("@prisma/client").$Enums.Role;
+            entrepriseId: number | null;
         };
     }>;
 }

@@ -13,21 +13,40 @@ exports.JwtStrategy = void 0;
 const common_1 = require("@nestjs/common");
 const passport_1 = require("@nestjs/passport");
 const passport_jwt_1 = require("passport-jwt");
+const prisma_service_1 = require("../prisma.service");
 let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(passport_jwt_1.Strategy) {
-    constructor() {
+    prisma;
+    constructor(prisma) {
         super({
             jwtFromRequest: passport_jwt_1.ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
             secretOrKey: process.env.JWT_SECRET || 'change-me-dev-secret',
         });
+        this.prisma = prisma;
     }
     async validate(payload) {
-        return { id: payload.sub, username: payload.username, role: payload.role };
+        const user = await this.prisma.user.findUnique({
+            where: { id: payload.sub },
+            select: { id: true, username: true, role: true, entrepriseId: true },
+        });
+        if (!user) {
+            return {
+                id: payload.sub,
+                username: payload.username,
+                role: payload.role,
+            };
+        }
+        return {
+            id: user.id,
+            username: user.username,
+            role: user.role,
+            entrepriseId: user.entrepriseId ?? null,
+        };
     }
 };
 exports.JwtStrategy = JwtStrategy;
 exports.JwtStrategy = JwtStrategy = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
 ], JwtStrategy);
 //# sourceMappingURL=jwt.strategy.js.map

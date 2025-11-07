@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma.service';
 import type { Prisma } from '@prisma/client';
 
-type ReportRow = {
+export type ReportRow = {
   id: number;
   entrepriseId: number;
   entrepriseName?: string;
@@ -22,6 +23,8 @@ type ListFilters = {
   pageSize?: string;
   limit?: number;
 };
+
+export type ListFiltersExport = ListFilters;
 
 @Injectable()
 export class ReportsService {
@@ -43,12 +46,21 @@ export class ReportsService {
     return n;
   }
 
-  async list(filters: ListFilters) {
+  async list(filters: ListFilters, user?: AuthUser) {
     const fromDate = this.parseDate(filters.from);
     const toDate = this.parseDate(filters.to);
-    const entrepriseId = filters.entrepriseId
+    let entrepriseId = filters.entrepriseId
       ? Number(filters.entrepriseId)
       : undefined;
+    if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+      const ent = user.entrepriseId ?? user.entreprise?.id ?? undefined;
+      if (ent) {
+        entrepriseId = Number(ent);
+      } else {
+        // user has no entreprise assigned -> empty result
+        return { rows: [], total: 0, page: 1, pageSize: 0 };
+      }
+    }
     if (
       filters.entrepriseId &&
       (!Number.isFinite(entrepriseId) || entrepriseId! <= 0)
@@ -107,12 +119,17 @@ export class ReportsService {
   }
 
   // for export endpoints -- return flat array with optional limit
-  async listAll(filters: ListFilters & { limit?: number }) {
+  async listAll(filters: ListFilters & { limit?: number }, user?: AuthUser) {
     const fromDate = this.parseDate(filters.from);
     const toDate = this.parseDate(filters.to);
-    const entrepriseId = filters.entrepriseId
+    let entrepriseId = filters.entrepriseId
       ? Number(filters.entrepriseId)
       : undefined;
+    if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+      const ent = user.entrepriseId ?? user.entreprise?.id ?? undefined;
+      if (ent) entrepriseId = Number(ent);
+      else return [];
+    }
     if (
       filters.entrepriseId &&
       (!Number.isFinite(entrepriseId) || entrepriseId! <= 0)

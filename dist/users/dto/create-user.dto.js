@@ -74,6 +74,7 @@ class UpdateUserDto {
     fullName;
     phone;
     avatar;
+    entrepriseId;
 }
 exports.UpdateUserDto = UpdateUserDto;
 __decorate([
@@ -117,4 +118,9 @@ __decorate([
     (0, class_validator_1.MaxLength)(1000000),
     __metadata("design:type", String)
 ], UpdateUserDto.prototype, "avatar", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    __metadata("design:type", Object)
+], UpdateUserDto.prototype, "entrepriseId", void 0);
 //# sourceMappingURL=create-user.dto.js.map

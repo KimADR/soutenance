@@ -12,5 +12,3 @@ export class AuthController {
     return this.auth.login(usernameOrEmail, password);
   }
 }
-
-

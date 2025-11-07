@@ -24,8 +24,19 @@ let UsersController = class UsersController {
     constructor(service) {
         this.service = service;
     }
-    list() {
-        return this.service.list();
+    list(entrepriseId, req) {
+        const eid = entrepriseId ? Number(entrepriseId) : undefined;
+        const user = req?.user;
+        if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+            const userEnt = user.entrepriseId ?? user.entreprise?.id ?? null;
+            if (!userEnt)
+                return [];
+            if (eid && Number(eid) !== Number(userEnt)) {
+                throw new common_1.ForbiddenException('Accès refusé');
+            }
+            return this.service.list({ entrepriseId: Number(userEnt) });
+        }
+        return this.service.list({ entrepriseId: eid });
     }
     create(dto) {
         return this.service.create(dto);
@@ -44,9 +55,11 @@ let UsersController = class UsersController {
 exports.UsersController = UsersController;
 __decorate([
     (0, common_1.Get)(),
-    (0, roles_decorator_1.Roles)('ADMIN_FISCAL'),
+    (0, roles_decorator_1.Roles)('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE'),
+    __param(0, (0, common_1.Query)('entrepriseId')),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "list", null);
 __decorate([

@@ -7,7 +7,12 @@ import {
   Post,
   Put,
   UseGuards,
+  Query,
+  Req,
+  ForbiddenException,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuthUser } from '../auth/auth.types';
 import { UsersService } from './users.service';
 import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -20,9 +25,23 @@ export class UsersController {
   constructor(private readonly service: UsersService) {}
 
   @Get()
-  @Roles('ADMIN_FISCAL')
-  list() {
-    return this.service.list();
+  @Roles('ADMIN_FISCAL', 'AGENT_FISCAL', 'ENTREPRISE')
+  list(
+    @Query('entrepriseId') entrepriseId?: string,
+    @Req() req?: Request & { user?: AuthUser },
+  ) {
+    const eid = entrepriseId ? Number(entrepriseId) : undefined;
+    const user = req?.user as AuthUser | undefined;
+    if (user && String(user.role).toUpperCase() === 'ENTREPRISE') {
+      const userEnt = user.entrepriseId ?? user.entreprise?.id ?? null;
+      if (!userEnt) return [];
+      // if client asked for different entrepriseId, deny
+      if (eid && Number(eid) !== Number(userEnt)) {
+        throw new ForbiddenException('Accès refusé');
+      }
+      return this.service.list({ entrepriseId: Number(userEnt) });
+    }
+    return this.service.list({ entrepriseId: eid });
   }
 
   @Post()

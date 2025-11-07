@@ -37,6 +37,7 @@ class CreateEntrepriseDto {
     description;
     status;
     taxType;
+    userId;
 }
 exports.CreateEntrepriseDto = CreateEntrepriseDto;
 __decorate([
@@ -121,6 +122,12 @@ __decorate([
     (0, class_validator_1.IsEnum)(TaxTypeDto),
     __metadata("design:type", String)
 ], CreateEntrepriseDto.prototype, "taxType", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.IsPositive)(),
+    __metadata("design:type", Number)
+], CreateEntrepriseDto.prototype, "userId", void 0);
 class UpdateEntrepriseDto {
     name;
     siret;
@@ -136,6 +143,7 @@ class UpdateEntrepriseDto {
     description;
     status;
     taxType;
+    userId;
 }
 exports.UpdateEntrepriseDto = UpdateEntrepriseDto;
 __decorate([
@@ -220,4 +228,10 @@ __decorate([
     (0, class_validator_1.IsEnum)(TaxTypeDto),
     __metadata("design:type", String)
 ], UpdateEntrepriseDto.prototype, "taxType", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.IsPositive)(),
+    __metadata("design:type", Object)
+], UpdateEntrepriseDto.prototype, "userId", void 0);
 //# sourceMappingURL=create-entreprise.dto.js.map

@@ -55,8 +55,13 @@ let UsersService = class UsersService {
     constructor(prisma) {
         this.prisma = prisma;
     }
-    list() {
+    list(filter) {
+        const where = {};
+        if (filter?.entrepriseId !== undefined) {
+            where.entrepriseId = filter.entrepriseId;
+        }
         return this.prisma.user.findMany({
+            where,
             select: {
                 id: true,
                 username: true,
@@ -67,6 +72,8 @@ let UsersService = class UsersService {
                 role: true,
                 isActive: true,
                 createdAt: true,
+                entrepriseId: true,
+                entreprise: { select: { id: true, name: true } },
             },
         });
     }
@@ -124,6 +131,8 @@ let UsersService = class UsersService {
                 role: true,
                 isActive: true,
                 createdAt: true,
+                entrepriseId: true,
+                entreprise: { select: { id: true, name: true } },
             },
         });
         if (!user)
@@ -147,6 +156,10 @@ let UsersService = class UsersService {
         if (input.role) {
             const r = input.role;
             data.role = isRole(r) ? r : 'ENTREPRISE';
+        }
+        if (Object.prototype.hasOwnProperty.call(input, 'entrepriseId')) {
+            data.entrepriseId =
+                input.entrepriseId === null ? null : input.entrepriseId;
         }
         try {
             return await this.prisma.user.update({

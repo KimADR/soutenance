@@ -19,11 +19,10 @@ let RolesGuard = class RolesGuard {
         this.reflector = reflector;
     }
     canActivate(context) {
-        const requiredRoles = this.reflector.getAllAndOverride(roles_decorator_1.ROLES_KEY, [
-            context.getHandler(),
-            context.getClass(),
-        ]);
-        const request = context.switchToHttp().getRequest();
+        const requiredRoles = this.reflector.getAllAndOverride(roles_decorator_1.ROLES_KEY, [context.getHandler(), context.getClass()]);
+        const request = context
+            .switchToHttp()
+            .getRequest();
         const user = request.user;
         if (!user) {
             throw new common_1.UnauthorizedException('Authentication required');
